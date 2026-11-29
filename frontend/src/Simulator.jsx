@@ -1,0 +1,426 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Check, FileDown, MessageCircle, Play, Plus, Send, Trash2, Trophy, X } from 'lucide-react';
+import { API, algorithms, initialProcesses, colorOf, ticksFor, pidOf, problemsFor, compareText, answerFor, TIE_RULE } from './data.js';
+import { sfx } from './prefs.js';
+import { SoundToggle, ThemeToggle } from './Controls.jsx';
+
+const quickQuestions = ['What is waiting time?', 'How do ties work?', 'How do I read the Gantt chart?'];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const seenWelcome = () => { try { return sessionStorage.getItem('emobot-welcomed') === '1'; } catch { return false; } };
+
+function Gantt({ result }) {
+  const span = result.makespan || 1;
+  const pct = v => `${(v / span) * 100}%`;
+  const bounds = new Set(result.segments.flatMap(s => [s.start, s.end]));
+  const pids = [...new Set(result.segments.map(s => s.pid))].sort((a, b) => (a === 'IDLE') - (b === 'IDLE') || a.localeCompare(b, undefined, { numeric: true }));
+  return (
+    <div className="gantt" style={{ '--units': span }}>
+      <div className="g-track">
+        {result.segments.map((s, i) => {
+          const idle = s.pid === 'IDLE';
+          const c = idle ? null : colorOf(s.pid);
+          const len = s.end - s.start;
+          return (
+            <div key={i} className={`g-blk ${idle ? 'idle' : ''} ${len / span < 0.045 ? 'narrow' : ''}`}
+              style={{ left: pct(s.start), width: pct(len), background: c?.bg, color: c?.ink, '--i': i }}
+              data-tip={`${s.pid} · ${s.start}–${s.end} (${len} unit${len === 1 ? '' : 's'})`}>
+              <b>{idle ? 'Idle' : s.pid}</b>
+            </div>
+          );
+        })}
+      </div>
+      <div className="g-axis" aria-hidden="true">
+        {ticksFor(span).map(t => <span key={t} className={bounds.has(t) ? 'major' : ''} style={{ left: pct(t) }}>{t}</span>)}
+      </div>
+      <ul className="g-legend">
+        {pids.map(p => (
+          <li key={p}><i className={p === 'IDLE' ? 'idle' : ''} style={{ background: p === 'IDLE' ? undefined : colorOf(p).bg }} />{p === 'IDLE' ? 'Idle CPU' : p}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Welcome({ onClose }) {
+  const btn = useRef(null);
+  useEffect(() => {
+    btn.current?.focus();
+    const onKey = e => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="welcome-scrim">
+      <div className="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+        <div className="welcome-art grid-bg">
+          <img src="/bot/bot-full.webp" alt="" width="200" height="200" />
+        </div>
+        <div className="welcome-body">
+          <h2 id="welcome-title" className="drop" style={{ '--i': 1 }}>Hi! I’m EmoBot.</h2>
+          <p className="welcome-tag drop" style={{ '--i': 2 }}>“Ambot sa imo, EmoBot na ang bahala!”</p>
+          <p className="drop" style={{ '--i': 3 }}>Your learning assistant for CPU scheduling. Here’s how we’ll do it:</p>
+          <ol className="welcome-steps">
+            <li className="drop" style={{ '--i': 4 }}><b>1</b>Pick an algorithm.</li>
+            <li className="drop" style={{ '--i': 5 }}><b>2</b>Enter arrival, burst and priority.</li>
+            <li className="drop" style={{ '--i': 6 }}><b>3</b>Run, compare, and export a PDF.</li>
+          </ol>
+          <button ref={btn} className="btn btn-primary btn-pill drop" style={{ '--i': 7 }} onClick={onClose}>Let’s start</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function Simulator({ theme, onToggleTheme }) {
+  const [view, setView] = useState('setup'); // setup | loading | results
+  const [algorithm, setAlgorithm] = useState('FCFS');
+  const [processes, setProcesses] = useState(initialProcesses);
+  const [priorityMode, setPriorityMode] = useState('non-preemptive');
+  const [lowerNumberHigher, setLowerNumberHigher] = useState(true);
+  const [run, setRun] = useState(null); // snapshot of the last successful run
+  const [error, setError] = useState('');
+  const [chat, setChat] = useState([{ from: 'bot', text: 'Hi, I am EmoBot! Pick an algorithm, check the processes, then press Run.' }]);
+  const [question, setQuestion] = useState('');
+  const [chatOpen, setChatOpen] = useState(false);
+  const [welcome, setWelcome] = useState(() => !seenWelcome());
+  const [gemini, setGemini] = useState(false);
+  const chatEnd = useRef(null);
+
+  useEffect(() => { chatEnd.current?.scrollIntoView({ block: 'nearest' }); }, [chat]);
+  useEffect(() => {
+    fetch(`${API}/api/health`).then(r => r.json()).then(d => setGemini(!!d.gemini)).catch(() => setGemini(false));
+  }, []);
+
+  const selected = algorithms.find(a => a.id === algorithm);
+  const issues = problemsFor(processes);
+  const say = text => setChat(c => [...c, { from: 'bot', text }]);
+
+  const closeWelcome = () => {
+    try { sessionStorage.setItem('emobot-welcomed', '1'); } catch { /* ignore */ }
+    setWelcome(false);
+  };
+
+  const pickAlgorithm = a => {
+    setAlgorithm(a.id);
+    say(`${a.name}: ${a.detail}`);
+  };
+
+  const updateProcess = (index, field, value) => {
+    setProcesses(prev => prev.map((p, i) => (i === index ? { ...p, [field]: value } : p)));
+    setError('');
+  };
+
+  const addProcess = () => setProcesses(prev => [...prev, { arrivalTime: 0, burstTime: 1, priority: 1 }]);
+  const removeProcess = index => setProcesses(prev => prev.filter((_, i) => i !== index));
+
+  const runAll = async () => {
+    if (issues.length) return;
+    sfx.run();
+    setError('');
+    setView('loading');
+    const payload = processes.map((p, i) => ({
+      pid: pidOf(i),
+      arrivalTime: Number(p.arrivalTime),
+      burstTime: Number(p.burstTime),
+      priority: Number(p.priority),
+    }));
+    const call = async id => {
+      const res = await fetch(`${API}/api/simulate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ algorithm: id, processes: payload, priorityMode, lowerNumberHigher }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Unable to run simulation.');
+      return [id, data];
+    };
+    try {
+      // All four run for the comparison; the short wait keeps the loading state readable.
+      const [entries] = await Promise.all([Promise.all(algorithms.map(a => call(a.id))), sleep(1100)]);
+      const all = Object.fromEntries(entries);
+      setRun({ algorithm, all, priorities: payload.map(p => p.priority), priorityMode, lowerNumberHigher });
+      setView('results');
+      sfx.success();
+      say(`Done! ${selected.short} finished ${payload.length} processes at time ${all[algorithm].makespan}. ${compareText(all)}`);
+    } catch (e) {
+      const msg = e instanceof TypeError ? 'Cannot reach the EmoBot engine. Start the backend (python app.py) and try again.' : e.message;
+      setError(msg);
+      setView('setup');
+      sfx.error();
+      say(`Something needs fixing: ${msg}`);
+    }
+  };
+
+  // What Gemini sees: the real inputs and engine results, so it explains instead of inventing numbers.
+  const chatContext = () => {
+    const last = run && run.all[run.algorithm];
+    return {
+      screen: view,
+      selectedAlgorithm: selected.name,
+      priorityRules: algorithm === 'PRIORITY' ? { priorityMode, winner: lowerNumberHigher ? 'lowest number' : 'highest number' } : undefined,
+      processes: processes.map((p, i) => ({ pid: pidOf(i), arrivalTime: p.arrivalTime, burstTime: p.burstTime, priority: p.priority })),
+      lastRun: last && {
+        algorithm: run.algorithm,
+        makespan: last.makespan,
+        gantt: last.segments,
+        perProcess: last.processes,
+        averages: last.averages,
+        comparison: Object.fromEntries(algorithms.map(a => [a.id, run.all[a.id].averages])),
+      },
+    };
+  };
+
+  const ask = async text => {
+    const q = text.trim();
+    if (!q) return;
+    const key = Date.now();
+    setQuestion('');
+    setChat(c => [...c, { from: 'me', text: q }, { from: 'bot', key, pending: true, text: '' }]);
+    let reply = { from: 'bot', text: answerFor(q), source: 'rules' };
+    if (gemini) {
+      try {
+        const res = await fetch(`${API}/api/ask`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q, context: chatContext() }),
+        });
+        const data = await res.json();
+        if (res.ok) reply = { from: 'bot', text: data.answer, source: 'gemini' };
+      } catch { /* engine offline: keep the rule-based answer */ }
+    }
+    setChat(c => c.map(m => (m.key === key ? reply : m)));
+  };
+
+  const exportPdf = () => {
+    const title = document.title;
+    document.title = `EmoBot ${algorithms.find(a => a.id === run.algorithm).short} results`; // becomes the PDF file name
+    window.print();
+    document.title = title;
+  };
+
+  const result = run?.all[run.algorithm];
+  const runAlgo = run && algorithms.find(a => a.id === run.algorithm);
+  const waits = run ? algorithms.map(a => run.all[a.id].averages.waitingTime) : [];
+  const maxWait = Math.max(...waits, 0);
+  const bestWait = Math.min(...waits);
+
+  return (
+    <div className="sim">
+      <header className="sim-bar">
+        <a className="brand" href="#">
+          <img src="/favicon.png" alt="" width="32" height="32" />
+          <strong>EmoBot</strong>
+        </a>
+        <ol className="steps" aria-label="Progress">
+          <li className={view !== 'results' ? 'current' : 'done'} aria-current={view !== 'results' ? 'step' : undefined}>
+            <span>{view === 'results' ? <Check size={12} /> : 1}</span>Setup
+          </li>
+          <li className={view === 'results' ? 'current' : ''} aria-current={view === 'results' ? 'step' : undefined}>
+            <span>2</span>Results
+          </li>
+        </ol>
+        <div className="bar-tools">
+          <SoundToggle />
+          <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+          <button className="btn btn-ghost chat-toggle" onClick={() => setChatOpen(true)} aria-label="Open EmoBot chat">
+            <MessageCircle size={18} /> <span>Ask EmoBot</span>
+          </button>
+        </div>
+      </header>
+
+      <div className="sim-body">
+        <main className="sim-main">
+          {view === 'setup' && (
+            <div className="setup">
+              <section className="tile algo-tile" aria-labelledby="algo-title">
+                <h2 id="algo-title">Algorithm</h2>
+                <div className="algo-list" role="radiogroup" aria-labelledby="algo-title">
+                  {algorithms.map(a => (
+                    <button key={a.id} role="radio" aria-checked={algorithm === a.id} className={`algo ${algorithm === a.id ? 'on' : ''}`} onClick={() => pickAlgorithm(a)}>
+                      <span className="algo-name">{a.name}</span>
+                      <span className="algo-code">{a.short}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="algo-detail">{selected.detail}</p>
+
+                {algorithm === 'PRIORITY' && (
+                  <div className="prio-opts">
+                    <div className="opt">
+                      <span>Interrupt a running process?</span>
+                      <div className="seg" role="group" aria-label="Preemption">
+                        <button aria-pressed={priorityMode === 'non-preemptive'} className={priorityMode === 'non-preemptive' ? 'on' : ''} onClick={() => setPriorityMode('non-preemptive')}>No</button>
+                        <button aria-pressed={priorityMode === 'preemptive'} className={priorityMode === 'preemptive' ? 'on' : ''} onClick={() => setPriorityMode('preemptive')}>Yes</button>
+                      </div>
+                    </div>
+                    <div className="opt">
+                      <span>Which number wins?</span>
+                      <div className="seg" role="group" aria-label="Winning number">
+                        <button aria-pressed={lowerNumberHigher} className={lowerNumberHigher ? 'on' : ''} onClick={() => setLowerNumberHigher(true)}>Lowest</button>
+                        <button aria-pressed={!lowerNumberHigher} className={!lowerNumberHigher ? 'on' : ''} onClick={() => setLowerNumberHigher(false)}>Highest</button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              <section className="tile proc-tile" aria-labelledby="proc-title">
+                <div className="tile-top">
+                  <h2 id="proc-title">Processes <span className="count">{processes.length}</span></h2>
+                  <button className="btn btn-soft btn-sm" onClick={addProcess}><Plus size={16} /> Add process</button>
+                </div>
+                <div className="proc-scroll">
+                  <table className="proc-table">
+                    <thead>
+                      <tr><th>Process</th><th>Arrival (AT)</th><th>Burst (BT)</th><th>Priority{algorithm !== 'PRIORITY' && <small> not used</small>}</th><th><span className="sr-only">Remove</span></th></tr>
+                    </thead>
+                    <tbody>
+                      {processes.map((p, i) => (
+                        <tr key={i}>
+                          <td><span className="pid"><i style={{ background: colorOf(pidOf(i)).bg }} />{pidOf(i)}</span></td>
+                          <td><input aria-label={`${pidOf(i)} arrival time`} type="number" min="0" inputMode="numeric" value={p.arrivalTime} onChange={e => updateProcess(i, 'arrivalTime', e.target.value)} /></td>
+                          <td><input aria-label={`${pidOf(i)} burst time`} type="number" min="1" inputMode="numeric" value={p.burstTime} onChange={e => updateProcess(i, 'burstTime', e.target.value)} /></td>
+                          <td><input aria-label={`${pidOf(i)} priority`} type="number" inputMode="numeric" value={p.priority} onChange={e => updateProcess(i, 'priority', e.target.value)} className={algorithm !== 'PRIORITY' ? 'dim' : ''} /></td>
+                          <td>
+                            <button className="icon-btn" aria-label={`Remove ${pidOf(i)}`} title={`Remove ${pidOf(i)}`} onClick={() => removeProcess(i)} disabled={processes.length === 1}>
+                              <Trash2 size={16} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="run-bar">
+                  <p className={error || issues.length ? 'msg-err' : 'msg-ok'} role={error || issues.length ? 'alert' : undefined}>
+                    {error || (issues.length ? `${issues[0]}${issues.length > 1 ? ` (${issues.length - 1} more)` : ''}` : TIE_RULE)}
+                  </p>
+                  <button className="btn btn-primary" data-sound="none" disabled={issues.length > 0} onClick={runAll}>Run {selected.short} <Play size={16} /></button>
+                </div>
+              </section>
+            </div>
+          )}
+
+          {view === 'loading' && (
+            <div className="loading grid-bg" role="status">
+              <img src="/bot/bot-head.webp" alt="" width="140" height="140" />
+              <p>Scheduling {processes.length} processes with {selected.short}…</p>
+              <div className="loader" aria-hidden="true"><i /><i /><i /><i /></div>
+            </div>
+          )}
+
+          {view === 'results' && result && (
+            <div className="results">
+              <section className="tile res-top drop" style={{ '--i': 0 }}>
+                <div>
+                  <h1>{runAlgo.name}</h1>
+                  <p>
+                    {result.processes.length} processes · finished at time {result.makespan}
+                    {run.algorithm === 'PRIORITY' && ` · ${run.priorityMode}, ${run.lowerNumberHigher ? 'lowest' : 'highest'} number wins`}
+                  </p>
+                </div>
+                <div className="res-actions no-print">
+                  <button className="btn btn-ghost" onClick={() => setView('setup')}><ArrowLeft size={16} /> Edit setup</button>
+                  <button className="btn btn-primary" onClick={exportPdf}><FileDown size={16} /> Export PDF</button>
+                </div>
+              </section>
+
+              <section className="tile res-gantt drop" style={{ '--i': 1 }} aria-labelledby="g-title">
+                <h2 id="g-title">Gantt chart</h2>
+                <Gantt result={result} />
+              </section>
+
+              <section className="tile res-avg drop" style={{ '--i': 2 }} aria-labelledby="a-title">
+                <h2 id="a-title">Averages</h2>
+                <dl className="avgs">
+                  <div><dt>Turnaround (TAT)</dt><dd>{result.averages.turnaroundTime}</dd></div>
+                  <div><dt>Waiting (WT)</dt><dd>{result.averages.waitingTime}</dd></div>
+                  <div><dt>Response (RT)</dt><dd>{result.averages.responseTime}</dd></div>
+                </dl>
+              </section>
+
+              <section className="tile res-table drop" style={{ '--i': 3 }} aria-labelledby="t-title">
+                <h2 id="t-title">Per-process results</h2>
+                <div className="table-scroll">
+                  <table className="data">
+                    <thead><tr><th>Process</th><th>AT</th><th>BT</th><th>Priority</th><th>CT</th><th>TAT</th><th>WT</th><th>RT</th></tr></thead>
+                    <tbody>
+                      {result.processes.map((p, i) => (
+                        <tr key={p.pid} className="row-drop" style={{ '--i': i }}>
+                          <td><span className="pid-cell"><i style={{ background: colorOf(p.pid).bg }} />{p.pid}</span></td>
+                          <td>{p.arrivalTime}</td>
+                          <td>{p.burstTime}</td>
+                          <td>{run.priorities[Number(p.pid.slice(1)) - 1]}</td>
+                          <td>{p.completionTime}</td>
+                          <td>{p.turnaroundTime}</td>
+                          <td>{p.waitingTime}</td>
+                          <td>{p.responseTime}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="formula">TAT = CT − AT · WT = TAT − BT · RT = first start − AT</p>
+              </section>
+
+              <section className="tile res-cmp drop" style={{ '--i': 4 }} aria-labelledby="c-title">
+                <h2 id="c-title">Comparison</h2>
+                <table className="data cmp">
+                  <thead><tr><th>Algorithm</th><th>TAT</th><th>WT</th><th>RT</th></tr></thead>
+                  <tbody>
+                    {algorithms.map((a, i) => {
+                      const r = run.all[a.id];
+                      const wt = r.averages.waitingTime;
+                      return (
+                        <tr key={a.id} className={a.id === run.algorithm ? 'mine' : ''}>
+                          <td>{a.short}{wt === bestWait && <Trophy size={13} className="best-ico" aria-label="lowest waiting time" />}</td>
+                          <td>{r.averages.turnaroundTime}</td>
+                          <td className="wt-cell"><i style={{ width: `${maxWait ? (wt / maxWait) * 100 : 0}%`, '--i': i }} /><span>{wt}</span></td>
+                          <td>{r.averages.responseTime}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                <p className="cmp-text">{compareText(run.all)}</p>
+              </section>
+            </div>
+          )}
+        </main>
+
+        <aside className={`chat ${chatOpen ? 'open' : ''}`} aria-label="EmoBot guide">
+          <div className="chat-head">
+            <img src="/bot/bot-head.webp" alt="" width="36" height="36" />
+            <div>
+              <strong>EmoBot</strong>
+              <span>{gemini ? 'Answers by Gemini' : 'Scheduling guide'}</span>
+            </div>
+            {gemini && <span className="ai-badge">Gemini</span>}
+            <button className="icon-btn chat-close" onClick={() => setChatOpen(false)} aria-label="Close chat"><X size={18} /></button>
+          </div>
+          <div className="chat-log" aria-live="polite">
+            {chat.map((m, i) => (
+              <div key={i} className={`msg msg-${m.from}`}>
+                {m.pending ? <span className="typing" aria-label="EmoBot is typing"><i /><i /><i /></span> : <p>{m.text}</p>}
+                {m.source === 'gemini' && <small className="msg-src">Gemini</small>}
+              </div>
+            ))}
+            <div ref={chatEnd} />
+          </div>
+          <div className="chat-quick">
+            {quickQuestions.map(q => <button key={q} onClick={() => ask(q)}>{q}</button>)}
+          </div>
+          <form className="chat-input" onSubmit={e => { e.preventDefault(); ask(question); }}>
+            <label className="sr-only" htmlFor="ask">Ask EmoBot</label>
+            <input id="ask" value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask EmoBot…" />
+            <button type="submit" aria-label="Send question"><Send size={16} /></button>
+          </form>
+          {gemini && <p className="chat-note">Your questions and process table are sent to Google Gemini. Schedules and metrics always come from the EmoBot engine.</p>}
+        </aside>
+        {chatOpen && <div className="scrim" onClick={() => setChatOpen(false)} />}
+      </div>
+
+      {welcome && <Welcome onClose={closeWelcome} />}
+    </div>
+  );
+}

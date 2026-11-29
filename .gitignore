@@ -1,0 +1,15 @@
+# secrets
+backend/.env
+# python
+backend/.venv/
+__pycache__/
+# node
+frontend/node_modules/
+frontend/dist/
+# tooling
+.impeccable/live/
+.DS_Store
+.pytest_cache/
+*.pyc
+# per-machine editor/design-tool caches
+frontend/.impeccable/

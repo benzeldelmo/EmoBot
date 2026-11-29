@@ -1,0 +1,62 @@
+import React, { useEffect, useRef, useState } from 'react';
+import Landing from './Landing.jsx';
+import Simulator from './Simulator.jsx';
+import { applyTheme, initialTheme, sfx } from './prefs.js';
+
+// Hash routing: #app opens the simulator; any other hash (#features, #faq...) stays on the landing page.
+const isApp = () => window.location.hash === '#app';
+const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+export default function App() {
+  const [app, setApp] = useState(isApp);
+  const [boot, setBoot] = useState(null); // null | 'in' | 'out'
+  const [theme, setTheme] = useState(initialTheme);
+  const appRef = useRef(app);
+  appRef.current = app;
+
+  useEffect(() => { applyTheme(theme); }, [theme]);
+  const toggleTheme = () => setTheme(t => (t === 'dark' ? 'light' : 'dark'));
+
+  useEffect(() => {
+    const timers = [];
+    const onHash = () => {
+      const next = isApp();
+      if (next === appRef.current) return;
+      if (next && !reduced()) {
+        // Landing → simulator: violet boot screen, swap underneath, then fade out.
+        sfx.whoosh();
+        setBoot('in');
+        timers.push(setTimeout(() => { setApp(true); window.scrollTo(0, 0); setBoot('out'); }, 1200));
+        timers.push(setTimeout(() => setBoot(null), 1650));
+      } else {
+        setApp(next);
+        window.scrollTo(0, 0);
+      }
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => { window.removeEventListener('hashchange', onHash); timers.forEach(clearTimeout); };
+  }, []);
+
+  // One soft tap for every button and link; elements with their own sound opt out with data-sound="none".
+  useEffect(() => {
+    const onClick = e => {
+      const el = e.target.closest('button, a, summary');
+      if (el && !el.disabled && el.dataset.sound !== 'none') sfx.tap();
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
+
+  return (
+    <>
+      {app ? <Simulator theme={theme} onToggleTheme={toggleTheme} /> : <Landing theme={theme} onToggleTheme={toggleTheme} />}
+      {boot && (
+        <div className={`boot grid-bg ${boot}`} role="status" aria-live="polite">
+          <img src="/bot/bot-head.webp" alt="" width="150" height="150" />
+          <p>Starting EmoBot…</p>
+          <div className="boot-bar" aria-hidden="true"><i /></div>
+        </div>
+      )}
+    </>
+  );
+}

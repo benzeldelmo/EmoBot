@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "frontend/src/styles.css"
+        ],
+        "createdAt": "2026-11-17T15:36:13.859Z",
+        "reason": "agent decided: L54 is .btn-play inset bottom lip on a button (game-style press cue per user's game-like brief), not a card side accent; no side borders on cards in this file"
+      }
+    ]
+  }
+}
