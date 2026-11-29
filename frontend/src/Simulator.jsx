@@ -61,7 +61,7 @@ function Welcome({ onClose }) {
           <p className="drop" style={{ '--i': 3 }}>Your learning assistant for CPU scheduling. Here’s how we’ll do it:</p>
           <ol className="welcome-steps">
             <li className="drop" style={{ '--i': 4 }}><b>1</b>Pick an algorithm.</li>
-            <li className="drop" style={{ '--i': 5 }}><b>2</b>Enter arrival, burst and priority.</li>
+            <li className="drop" style={{ '--i': 5 }}><b>2</b>Enter arrival and burst times (plus priority for Priority).</li>
             <li className="drop" style={{ '--i': 6 }}><b>3</b>Run, compare, and export a PDF.</li>
           </ol>
           <button ref={btn} className="btn btn-primary btn-pill drop" style={{ '--i': 7 }} onClick={onClose}>Let’s start</button>
@@ -272,7 +272,7 @@ export default function Simulator({ theme, onToggleTheme }) {
                 <div className="proc-scroll">
                   <table className="proc-table">
                     <thead>
-                      <tr><th>Process</th><th>Arrival (AT)</th><th>Burst (BT)</th><th>Priority{algorithm !== 'PRIORITY' && <small> not used</small>}</th><th><span className="sr-only">Remove</span></th></tr>
+                      <tr><th>Process</th><th>Arrival (AT)</th><th>Burst (BT)</th>{algorithm === 'PRIORITY' && <th>Priority</th>}<th><span className="sr-only">Remove</span></th></tr>
                     </thead>
                     <tbody>
                       {processes.map((p, i) => (
@@ -280,7 +280,7 @@ export default function Simulator({ theme, onToggleTheme }) {
                           <td><span className="pid"><i style={{ background: colorOf(pidOf(i)).bg }} />{pidOf(i)}</span></td>
                           <td><input aria-label={`${pidOf(i)} arrival time`} type="number" min="0" inputMode="numeric" value={p.arrivalTime} onChange={e => updateProcess(i, 'arrivalTime', e.target.value)} /></td>
                           <td><input aria-label={`${pidOf(i)} burst time`} type="number" min="1" inputMode="numeric" value={p.burstTime} onChange={e => updateProcess(i, 'burstTime', e.target.value)} /></td>
-                          <td><input aria-label={`${pidOf(i)} priority`} type="number" inputMode="numeric" value={p.priority} onChange={e => updateProcess(i, 'priority', e.target.value)} className={algorithm !== 'PRIORITY' ? 'dim' : ''} /></td>
+                          {algorithm === 'PRIORITY' && <td><input aria-label={`${pidOf(i)} priority`} type="number" inputMode="numeric" value={p.priority} onChange={e => updateProcess(i, 'priority', e.target.value)} /></td>}
                           <td>
                             <button className="icon-btn" aria-label={`Remove ${pidOf(i)}`} title={`Remove ${pidOf(i)}`} onClick={() => removeProcess(i)} disabled={processes.length === 1}>
                               <Trash2 size={16} />
@@ -343,14 +343,14 @@ export default function Simulator({ theme, onToggleTheme }) {
                 <h2 id="t-title">Per-process results</h2>
                 <div className="table-scroll">
                   <table className="data">
-                    <thead><tr><th>Process</th><th>AT</th><th>BT</th><th>Priority</th><th>CT</th><th>TAT</th><th>WT</th><th>RT</th></tr></thead>
+                    <thead><tr><th>Process</th><th>AT</th><th>BT</th>{run.algorithm === 'PRIORITY' && <th>Priority</th>}<th>CT</th><th>TAT</th><th>WT</th><th>RT</th></tr></thead>
                     <tbody>
                       {result.processes.map((p, i) => (
                         <tr key={p.pid} className="row-drop" style={{ '--i': i }}>
                           <td><span className="pid-cell"><i style={{ background: colorOf(p.pid).bg }} />{p.pid}</span></td>
                           <td>{p.arrivalTime}</td>
                           <td>{p.burstTime}</td>
-                          <td>{run.priorities[Number(p.pid.slice(1)) - 1]}</td>
+                          {run.algorithm === 'PRIORITY' && <td>{run.priorities[Number(p.pid.slice(1)) - 1]}</td>}
                           <td>{p.completionTime}</td>
                           <td>{p.turnaroundTime}</td>
                           <td>{p.waitingTime}</td>

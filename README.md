@@ -100,9 +100,3 @@ EmoBot/
 ├── PRODUCT.md
 └── README.md
 ```
-
-## Notes for the group
-- The scheduling algorithms and metric calculations are implemented in Python.
-- React, HTML, CSS, and JavaScript are used for the user interface.
-- The assistant panel can use Google Gemini (an external generative AI service) to explain results when `GEMINI_API_KEY` is set; otherwise it gives rule-based explanations. Gemini never computes schedules or metrics: those always come from `scheduler.py`, and Gemini receives them as context. Disclose this AI use according to the course policy.
-- Before final submission, verify the instructor's expectations for priority scheduling and cite/disclose tools and references according to the course policy.

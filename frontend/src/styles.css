@@ -153,13 +153,11 @@ p { margin: 0; line-height: 1.55; }
 .proc-scroll { flex: 0 1 auto; min-height: 0; overflow: auto; }
 .proc-table { width: 100%; border-collapse: collapse; }
 .proc-table th { position: sticky; top: 0; z-index: 1; background: var(--surface); text-align: left; font-size: 12px; font-weight: 800; color: var(--muted); padding: 6px 8px 8px; border-bottom: 1px solid var(--line); }
-.proc-table th small { font-weight: 600; margin-left: 4px; }
 .proc-table td { padding: 6px 8px; border-bottom: 1px solid var(--bg); }
 .proc-table td:last-child { width: 44px; }
 .pid { display: inline-block; min-width: 40px; padding: 5px 8px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 800; font-size: 14px; text-align: center; }
 .proc-table input { width: 100%; min-width: 64px; border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; font-size: 15px; font-weight: 700; background: var(--surface); font-variant-numeric: tabular-nums; }
 .proc-table input:focus { outline: none; border-color: var(--accent-ink); box-shadow: 0 0 0 3px var(--accent-soft); }
-.proc-table input.dim { color: var(--muted); background: var(--bg); }
 .run-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 14px; margin-top: 6px; border-top: 1px solid var(--line); }
 .run-bar p { font-size: 14px; font-weight: 600; }
 .msg-err { color: var(--err) !important; }
