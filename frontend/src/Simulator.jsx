@@ -5,6 +5,8 @@ import { sfx } from './prefs.js';
 import { SoundToggle, ThemeToggle } from './Controls.jsx';
 import BotPicker from './mascot/BotPicker.jsx';
 import BotMenu from './mascot/BotMenu.jsx';
+import Mascot from './mascot/Mascot.jsx';
+import { useMascot } from './mascot/MascotProvider.jsx';
 
 const quickQuestions = ['What is waiting time?', 'How do ties work?', 'How do I read the Gantt chart?'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -118,6 +120,17 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
 
   const selected = algorithms.find(a => a.id === algorithm);
   const issues = problemsFor(processes);
+  const mascot = useMascot();
+  const { emit } = mascot;
+  const poke = { onClick: () => emit({ type: 'poke' }), onDoubleClick: () => emit({ type: 'double-poke' }), onPointerEnter: e => e.pointerType === 'mouse' && emit({ type: 'hover' }) };
+
+  // The guide reacts when the form turns invalid and calms down once it's fixed.
+  const invalid = issues.length > 0;
+  const firstCheck = useRef(true);
+  useEffect(() => {
+    if (firstCheck.current) { firstCheck.current = false; return; }
+    emit({ type: invalid ? 'invalid-input' : 'input-valid' });
+  }, [invalid, emit]);
   const say = text => setChat(c => [...c, { from: 'bot', text, typed: true }]);
   const scrollChat = () => chatEnd.current?.scrollIntoView({ block: 'nearest' });
 
@@ -128,6 +141,7 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
 
   const pickAlgorithm = a => {
     setAlgorithm(a.id);
+    emit({ type: 'algorithm-picked' });
     say(`${a.name}: ${a.detail}`);
   };
 
@@ -136,8 +150,15 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
     setError('');
   };
 
-  const addProcess = () => setProcesses(prev => (prev.length >= LIMITS.processes ? prev : [...prev, { arrivalTime: 0, burstTime: 1, priority: 1 }]));
-  const removeProcess = index => setProcesses(prev => prev.filter((_, i) => i !== index));
+  const addProcess = () => {
+    if (processes.length >= LIMITS.processes) return;
+    setProcesses(prev => [...prev, { arrivalTime: 0, burstTime: 1, priority: 1 }]);
+    emit({ type: processes.length + 1 >= LIMITS.processes ? 'process-limit' : 'process-added' });
+  };
+  const removeProcess = index => {
+    setProcesses(prev => prev.filter((_, i) => i !== index));
+    emit({ type: 'process-removed' });
+  };
 
   const runAll = async () => {
     if (issues.length) return;
@@ -238,7 +259,7 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
     <div className="sim">
       <header className="sim-bar">
         <a className="brand" href="#">
-          <img src="/favicon.png" alt="" width="32" height="32" />
+          <Mascot variant="icon" color={bot} size={32} track={false} />
           <strong>EmoBot</strong>
         </a>
         <ol className="steps" aria-label="Progress">
@@ -252,10 +273,10 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
         <div className="bar-tools">
           <SoundToggle />
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
-          <BotMenu value={bot} onChange={onBot} />
           <button className="btn btn-ghost chat-toggle" onClick={() => setChatOpen(true)} aria-label="Open EmoBot chat">
             <MessageCircle size={18} /> <span>Ask EmoBot</span>
           </button>
+          <BotMenu value={bot} onChange={onBot} mood={mascot.mood} action={null} />
         </div>
       </header>
 
@@ -323,6 +344,9 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
                   </table>
                 </div>
                 <div className="run-bar">
+                  <div className="guide-slot">
+                    <Mascot variant="compact" color={bot} size={52} mood={mascot.mood} action={mascot.action} seq={mascot.seq} {...poke} />
+                  </div>
                   <p className={error || issues.length ? 'msg-err' : 'msg-ok'} role={error || issues.length ? 'alert' : undefined}>
                     {error || (issues.length ? `${issues[0]}${issues.length > 1 ? ` (${issues.length - 1} more)` : ''}` : TIE_RULE)}
                   </p>
