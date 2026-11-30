@@ -1,33 +1,60 @@
 from copy import deepcopy
 
 ALGORITHMS = {"FCFS", "SJF", "SRTF", "PRIORITY"}
+PRIORITY_MODES = {"preemptive", "non-preemptive"}
+# Limits keep every run small: at most 20 x 100 time units, so even SRTF's unit-by-unit loop stays fast.
+MAX_PROCESSES = 20
+MAX_TIME = 100
+MAX_PRIORITY = 99
+MAX_PID = 10
+
+
+def _whole(value):
+    """Return value as an int only if it is a whole number (int or digit string); else None."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, str) and value.strip().lstrip("-").isdigit() and len(value.strip()) <= 6:
+        return int(value.strip())
+    return None
+
 
 def validate(processes, algorithm):
     if algorithm not in ALGORITHMS:
         raise ValueError("Please select a supported scheduling algorithm.")
     if not isinstance(processes, list) or not processes:
         raise ValueError("Add at least one process before running the simulation.")
+    if len(processes) > MAX_PROCESSES:
+        raise ValueError(f"Use at most {MAX_PROCESSES} processes.")
     seen = set()
     cleaned = []
     for index, item in enumerate(processes):
+        if not isinstance(item, dict):
+            raise ValueError(f"Process {index + 1}: invalid process data.")
         pid = str(item.get("pid", "")).strip()
         if not pid:
             raise ValueError(f"Process {index + 1}: Process ID is required.")
+        if len(pid) > MAX_PID:
+            raise ValueError(f"Process {index + 1}: Process ID must be at most {MAX_PID} characters.")
         if pid in seen:
             raise ValueError(f"Process ID '{pid}' is duplicated.")
         seen.add(pid)
-        try:
-            at, bt = int(item.get("arrivalTime")), int(item.get("burstTime"))
-        except (TypeError, ValueError):
+        at, bt = _whole(item.get("arrivalTime")), _whole(item.get("burstTime"))
+        if at is None or bt is None:
             raise ValueError(f"Process {pid}: arrival and burst times must be whole numbers.")
-        if at < 0 or bt <= 0:
-            raise ValueError(f"Process {pid}: arrival time must be 0 or greater and burst time must be greater than 0.")
+        if not 0 <= at <= MAX_TIME:
+            raise ValueError(f"Process {pid}: arrival time must be from 0 to {MAX_TIME}.")
+        if not 1 <= bt <= MAX_TIME:
+            raise ValueError(f"Process {pid}: burst time must be from 1 to {MAX_TIME}.")
         row = {"pid": pid, "arrivalTime": at, "burstTime": bt}
         if algorithm == "PRIORITY":
-            try:
-                row["priority"] = int(item.get("priority"))
-            except (TypeError, ValueError):
-                raise ValueError(f"Process {pid}: enter a whole-number priority.")
+            pr = _whole(item.get("priority"))
+            if pr is None or not 0 <= pr <= MAX_PRIORITY:
+                raise ValueError(f"Process {pid}: priority must be a whole number from 0 to {MAX_PRIORITY}.")
+            row["priority"] = pr
         cleaned.append(row)
     return cleaned
 
@@ -124,6 +151,10 @@ def _preemptive(processes, algorithm, lower_number_higher=True):
 def run_schedule(algorithm, processes, priority_mode="non-preemptive", lower_number_higher=True):
     algorithm = str(algorithm).upper()
     rows = validate(processes, algorithm)
+    if priority_mode not in PRIORITY_MODES:
+        raise ValueError("Priority mode must be preemptive or non-preemptive.")
+    if not isinstance(lower_number_higher, bool):
+        raise ValueError("Priority direction must be true or false.")
     if algorithm == "SRTF" or (algorithm == "PRIORITY" and priority_mode == "preemptive"):
         segments = _preemptive(rows, algorithm, lower_number_higher)
     else:

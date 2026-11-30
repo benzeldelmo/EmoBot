@@ -1,4 +1,5 @@
-export const API = 'http://127.0.0.1:5000';
+// Dev: Flask on its own port. Production (Vercel): same origin, /api is a serverless function.
+export const API = import.meta.env.DEV ? 'http://127.0.0.1:5000' : '';
 
 export const algorithms = [
   { id: 'FCFS', name: 'First Come, First Served', short: 'FCFS', detail: 'Runs processes in arrival order. A long job can make short jobs wait.' },
@@ -6,6 +7,9 @@ export const algorithms = [
   { id: 'SRTF', name: 'Shortest Remaining Time First', short: 'SRTF', detail: 'Preemptive SJF. A newly arrived shorter job can interrupt the running one.' },
   { id: 'PRIORITY', name: 'Priority Scheduling', short: 'Priority', detail: 'Picks by priority value. Choose whether it can interrupt and which number wins.' },
 ];
+
+// Same limits as backend/scheduler.py, checked here first so the form explains them.
+export const LIMITS = { processes: 20, time: 100, priority: 99, question: 500 };
 
 export const TIE_RULE = 'Ties go to the earlier arrival, then the lower process number.';
 
@@ -36,21 +40,26 @@ export function ticksFor(span) {
   return ticks;
 }
 
-const whole = (v, min) => {
+const whole = (v, min, max) => {
   const s = String(v).trim();
-  return s !== '' && Number.isInteger(Number(s)) && (min === undefined || Number(s) >= min);
+  const n = Number(s);
+  return s !== '' && Number.isInteger(n) && n >= min && n <= max;
 };
 
 export function problemsFor(processes) {
   const issues = [];
   processes.forEach((p, i) => {
     const id = pidOf(i);
-    if (!whole(p.arrivalTime, 0)) issues.push(`${id}: arrival time must be a whole number, 0 or more.`);
-    if (!whole(p.burstTime, 1)) issues.push(`${id}: burst time must be a whole number, 1 or more.`);
-    if (!whole(p.priority)) issues.push(`${id}: priority must be a whole number.`);
+    if (!whole(p.arrivalTime, 0, LIMITS.time)) issues.push(`${id}: arrival time must be a whole number from 0 to ${LIMITS.time}.`);
+    if (!whole(p.burstTime, 1, LIMITS.time)) issues.push(`${id}: burst time must be a whole number from 1 to ${LIMITS.time}.`);
+    if (!whole(p.priority, 0, LIMITS.priority)) issues.push(`${id}: priority must be a whole number from 0 to ${LIMITS.priority}.`);
   });
+  if (processes.length > LIMITS.processes) issues.push(`Use at most ${LIMITS.processes} processes.`);
   return issues;
 }
+
+// Split a reply into sentences so each one gets its own line. Decimals like 6.33 stay intact.
+export const sentences = text => String(text).split(/(?<=[.!?])\s+(?=[A-Z0-9"'(])/).filter(Boolean);
 
 // Short comparison text from { FCFS: result, SJF: result, ... }.
 export function compareText(results) {
@@ -75,11 +84,14 @@ export function answerFor(text) {
   return 'I can explain the algorithms, the Gantt chart, ties, the comparison, and the metrics. Try: waiting time, turnaround time, response time.';
 }
 
-// Self-check for compareText (runs once in dev).
+// Self-checks (run once in dev).
 if (import.meta.env?.DEV) {
   const mk = wt => ({ averages: { waitingTime: wt, turnaroundTime: wt } });
   console.assert(compareText({ FCFS: mk(3), SJF: mk(1), SRTF: mk(1), PRIORITY: mk(2) }).startsWith('SJF and SRTF had the lowest'), 'compareText tie');
   console.assert(compareText({ FCFS: mk(2), SJF: mk(2), SRTF: mk(2), PRIORITY: mk(2) }).startsWith('All four'), 'compareText equal');
   console.assert(ticksFor(9).length === 10 && ticksFor(40).at(-1) === 40 && ticksFor(40).length <= 18, 'ticksFor');
   console.assert(colorOf('P7').bg === blockColors[0], 'colorOf wraps');
+  console.assert(sentences('P2 waited 4 units. Its WT is 6.33 on average! Why? Ask.').length === 4, 'sentences split');
+  console.assert(sentences('Average WT is 6.33 units.').length === 1, 'sentences keeps decimals');
+  console.assert(problemsFor([{ arrivalTime: 0, burstTime: 101, priority: 1 }]).length === 1, 'burst limit');
 }

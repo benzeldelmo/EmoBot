@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, FileDown, MessageCircle, Play, Plus, Send, Trash2, Trophy, X } from 'lucide-react';
-import { API, algorithms, initialProcesses, colorOf, ticksFor, pidOf, problemsFor, compareText, answerFor, TIE_RULE } from './data.js';
+import { API, algorithms, initialProcesses, colorOf, ticksFor, pidOf, problemsFor, compareText, answerFor, sentences, LIMITS, TIE_RULE } from './data.js';
 import { sfx } from './prefs.js';
 import { SoundToggle, ThemeToggle } from './Controls.jsx';
 
@@ -38,6 +38,28 @@ function Gantt({ result }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+// Reveals a bot reply a few characters at a time. Screen readers get the full text at once.
+function Typed({ text, onTick, onDone }) {
+  const [n, setN] = useState(() => (reducedMotion() ? text.length : 0));
+  useEffect(() => {
+    if (n >= text.length) { onDone?.(); return; }
+    const id = setTimeout(() => setN(v => Math.min(text.length, v + 2)), 16);
+    onTick?.();
+    return () => clearTimeout(id);
+  }, [n, text]); // eslint-disable-line react-hooks/exhaustive-deps
+  const parts = sentences(text.slice(0, n));
+  return (
+    <>
+      <span className="sr-only">{text}</span>
+      {parts.map((t, j) => (
+        <p key={j} aria-hidden="true">{t}{j === parts.length - 1 && n < text.length && <span className="caret" />}</p>
+      ))}
+    </>
   );
 }
 
@@ -82,6 +104,8 @@ export default function Simulator({ theme, onToggleTheme }) {
   const [chat, setChat] = useState([{ from: 'bot', text: 'Hi, I am EmoBot! Pick an algorithm, check the processes, then press Run.' }]);
   const [question, setQuestion] = useState('');
   const [chatOpen, setChatOpen] = useState(false);
+  const [asking, setAsking] = useState(false); // waiting for the answer
+  const [answering, setAnswering] = useState(false); // answer is being typed out
   const [welcome, setWelcome] = useState(() => !seenWelcome());
   const [gemini, setGemini] = useState(false);
   const chatEnd = useRef(null);
@@ -93,7 +117,8 @@ export default function Simulator({ theme, onToggleTheme }) {
 
   const selected = algorithms.find(a => a.id === algorithm);
   const issues = problemsFor(processes);
-  const say = text => setChat(c => [...c, { from: 'bot', text }]);
+  const say = text => setChat(c => [...c, { from: 'bot', text, typed: true }]);
+  const scrollChat = () => chatEnd.current?.scrollIntoView({ block: 'nearest' });
 
   const closeWelcome = () => {
     try { sessionStorage.setItem('emobot-welcomed', '1'); } catch { /* ignore */ }
@@ -110,7 +135,7 @@ export default function Simulator({ theme, onToggleTheme }) {
     setError('');
   };
 
-  const addProcess = () => setProcesses(prev => [...prev, { arrivalTime: 0, burstTime: 1, priority: 1 }]);
+  const addProcess = () => setProcesses(prev => (prev.length >= LIMITS.processes ? prev : [...prev, { arrivalTime: 0, burstTime: 1, priority: 1 }]));
   const removeProcess = index => setProcesses(prev => prev.filter((_, i) => i !== index));
 
   const runAll = async () => {
@@ -171,12 +196,13 @@ export default function Simulator({ theme, onToggleTheme }) {
   };
 
   const ask = async text => {
-    const q = text.trim();
-    if (!q) return;
+    const q = text.trim().slice(0, LIMITS.question);
+    if (!q || asking) return;
+    setAsking(true);
     const key = Date.now();
     setQuestion('');
     setChat(c => [...c, { from: 'me', text: q }, { from: 'bot', key, pending: true, text: '' }]);
-    let reply = { from: 'bot', text: answerFor(q), source: 'rules' };
+    let reply = { from: 'bot', text: answerFor(q), typed: true };
     if (gemini) {
       try {
         const res = await fetch(`${API}/api/ask`, {
@@ -185,10 +211,13 @@ export default function Simulator({ theme, onToggleTheme }) {
           body: JSON.stringify({ question: q, context: chatContext() }),
         });
         const data = await res.json();
-        if (res.ok) reply = { from: 'bot', text: data.answer, source: 'gemini' };
+        if (res.ok) reply = { from: 'bot', text: data.answer, typed: true };
+        else if (res.status === 429) reply = { from: 'bot', text: data.error, typed: true };
       } catch { /* engine offline: keep the rule-based answer */ }
     }
     setChat(c => c.map(m => (m.key === key ? reply : m)));
+    setAsking(false);
+    setAnswering(true);
   };
 
   const exportPdf = () => {
@@ -267,7 +296,7 @@ export default function Simulator({ theme, onToggleTheme }) {
               <section className="tile proc-tile" aria-labelledby="proc-title">
                 <div className="tile-top">
                   <h2 id="proc-title">Processes <span className="count">{processes.length}</span></h2>
-                  <button className="btn btn-soft btn-sm" onClick={addProcess}><Plus size={16} /> Add process</button>
+                  <button className="btn btn-soft btn-sm" onClick={addProcess} disabled={processes.length >= LIMITS.processes} title={processes.length >= LIMITS.processes ? `Up to ${LIMITS.processes} processes` : undefined}><Plus size={16} /> Add process</button>
                 </div>
                 <div className="proc-scroll">
                   <table className="proc-table">
@@ -278,9 +307,9 @@ export default function Simulator({ theme, onToggleTheme }) {
                       {processes.map((p, i) => (
                         <tr key={i}>
                           <td><span className="pid"><i style={{ background: colorOf(pidOf(i)).bg }} />{pidOf(i)}</span></td>
-                          <td><input aria-label={`${pidOf(i)} arrival time`} type="number" min="0" inputMode="numeric" value={p.arrivalTime} onChange={e => updateProcess(i, 'arrivalTime', e.target.value)} /></td>
-                          <td><input aria-label={`${pidOf(i)} burst time`} type="number" min="1" inputMode="numeric" value={p.burstTime} onChange={e => updateProcess(i, 'burstTime', e.target.value)} /></td>
-                          {algorithm === 'PRIORITY' && <td><input aria-label={`${pidOf(i)} priority`} type="number" inputMode="numeric" value={p.priority} onChange={e => updateProcess(i, 'priority', e.target.value)} /></td>}
+                          <td><input aria-label={`${pidOf(i)} arrival time`} type="number" min="0" max={LIMITS.time} inputMode="numeric" value={p.arrivalTime} onChange={e => updateProcess(i, 'arrivalTime', e.target.value)} /></td>
+                          <td><input aria-label={`${pidOf(i)} burst time`} type="number" min="1" max={LIMITS.time} inputMode="numeric" value={p.burstTime} onChange={e => updateProcess(i, 'burstTime', e.target.value)} /></td>
+                          {algorithm === 'PRIORITY' && <td><input aria-label={`${pidOf(i)} priority`} type="number" min="0" max={LIMITS.priority} inputMode="numeric" value={p.priority} onChange={e => updateProcess(i, 'priority', e.target.value)} /></td>}
                           <td>
                             <button className="icon-btn" aria-label={`Remove ${pidOf(i)}`} title={`Remove ${pidOf(i)}`} onClick={() => removeProcess(i)} disabled={processes.length === 1}>
                               <Trash2 size={16} />
@@ -390,30 +419,32 @@ export default function Simulator({ theme, onToggleTheme }) {
 
         <aside className={`chat ${chatOpen ? 'open' : ''}`} aria-label="EmoBot guide">
           <div className="chat-head">
-            <img src="/bot/bot-head.webp" alt="" width="36" height="36" />
+            <img src="/bot/bot-head.webp" alt="" width="36" height="36" className={`bot-avatar ${asking ? 'is-thinking' : answering ? 'is-talking' : ''}`} />
             <div>
               <strong>EmoBot</strong>
-              <span>{gemini ? 'Answers by Gemini' : 'Scheduling guide'}</span>
+              <span className={asking || answering ? 'status-live' : ''} aria-live="polite">{asking ? 'Thinking…' : answering ? 'Answering…' : 'Scheduling guide'}</span>
             </div>
-            {gemini && <span className="ai-badge">Gemini</span>}
             <button className="icon-btn chat-close" onClick={() => setChatOpen(false)} aria-label="Close chat"><X size={18} /></button>
           </div>
           <div className="chat-log" aria-live="polite">
             {chat.map((m, i) => (
               <div key={i} className={`msg msg-${m.from}`}>
-                {m.pending ? <span className="typing" aria-label="EmoBot is typing"><i /><i /><i /></span> : <p>{m.text}</p>}
-                {m.source === 'gemini' && <small className="msg-src">Gemini</small>}
+                {m.pending
+                  ? <span className="thinking"><span className="shimmer">Thinking</span><span className="typing" aria-hidden="true"><i /><i /><i /></span></span>
+                  : m.typed
+                    ? <Typed text={m.text} onTick={scrollChat} onDone={() => setAnswering(false)} />
+                    : sentences(m.text).map((t, j) => <p key={j}>{t}</p>)}
               </div>
             ))}
             <div ref={chatEnd} />
           </div>
           <div className="chat-quick">
-            {quickQuestions.map(q => <button key={q} onClick={() => ask(q)}>{q}</button>)}
+            {quickQuestions.map(q => <button key={q} onClick={() => ask(q)} disabled={asking}>{q}</button>)}
           </div>
           <form className="chat-input" onSubmit={e => { e.preventDefault(); ask(question); }}>
             <label className="sr-only" htmlFor="ask">Ask EmoBot</label>
-            <input id="ask" value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask EmoBot…" />
-            <button type="submit" aria-label="Send question"><Send size={16} /></button>
+            <input id="ask" value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask EmoBot…" maxLength={LIMITS.question} />
+            <button type="submit" aria-label="Send question" disabled={asking}><Send size={16} /></button>
           </form>
           {gemini && <p className="chat-note">Your questions and process table are sent to Google Gemini. Schedules and metrics always come from the EmoBot engine.</p>}
         </aside>

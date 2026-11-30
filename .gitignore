@@ -13,3 +13,6 @@ frontend/dist/
 *.pyc
 # per-machine editor/design-tool caches
 frontend/.impeccable/
+.vercel
+.env*
+!.env.example

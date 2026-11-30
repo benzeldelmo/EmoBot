@@ -1,0 +1,12 @@
+# never upload secrets or local builds
+.env*
+backend/.env
+**/.venv
+**/node_modules
+**/__pycache__
+frontend/dist
+.impeccable
+frontend/.impeccable
+.vscode
+.DS_Store
+docs

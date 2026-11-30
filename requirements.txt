@@ -1,0 +1,4 @@
+# Vercel installs the API dependencies from this file. Keep it the same as backend/requirements.txt.
+Flask>=3.0,<4.0
+Flask-Cors>=4.0,<6.0
+google-genai>=3.4,<4.0
