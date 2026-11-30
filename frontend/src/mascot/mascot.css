@@ -36,19 +36,29 @@
 .m-sweat { animation: m-fx-in .3s ease both, m-sweat 1.6s ease-in infinite .3s; }
 @keyframes m-sweat { 70% { transform: translateY(6px); opacity: 1; } 100% { transform: translateY(10px); opacity: 0; } }
 
-/* arms are hidden at rest and appear for poses */
-.m-arm { opacity: 0; transform-origin: 50% 10%; transition: opacity .15s, transform .25s cubic-bezier(.2,.8,.2,1); }
-.arms-wave .m-arm-r, .arms-up .m-arm, .arms-present .m-arm-r,
-.arms-point-left .m-arm-l, .arms-point-right .m-arm-r, .arms-point-up .m-arm-r, .arms-point-down .m-arm-r { opacity: 1; }
-.arms-up .m-arm-l { transform: rotate(150deg); }
-.arms-up .m-arm-r { transform: rotate(-150deg); }
-.arms-wave .m-arm-r { animation: m-wave .4s ease-in-out infinite alternate; }
-@keyframes m-wave { from { transform: rotate(-150deg); } to { transform: rotate(-110deg); } }
-.arms-point-left .m-arm-l { transform: rotate(90deg); }
-.arms-point-right .m-arm-r { transform: rotate(-90deg); }
-.arms-point-up .m-arm-r { transform: rotate(-170deg); }
-.arms-point-down .m-arm-r { transform: rotate(-20deg); }
-.arms-present .m-arm-r { transform: rotate(-60deg); }
+/* arms: mittens hang at the sides; each pose rotates them from the shoulder (positive = left arm swings out) */
+.m-arm { transform-origin: 50% 8%; transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+.pose-rest .m-arm-l { transform: rotate(8deg); }
+.pose-rest .m-arm-r { transform: rotate(-8deg); }
+.pose-wave .m-arm-l { transform: rotate(8deg); }
+.pose-wave .m-arm-r { transform: rotate(-140deg); animation: m-wave .42s ease-in-out infinite alternate; }
+@keyframes m-wave { from { transform: rotate(-155deg); } to { transform: rotate(-118deg); } }
+.pose-cheer .m-arm-l { transform: rotate(150deg); }
+.pose-cheer .m-arm-r { transform: rotate(-150deg); }
+.pose-point-left .m-arm-l { transform: rotate(95deg); }
+.pose-point-left .m-arm-r { transform: rotate(-8deg); }
+.pose-point-right .m-arm-l { transform: rotate(8deg); }
+.pose-point-right .m-arm-r { transform: rotate(-95deg); }
+.pose-point-up .m-arm-l { transform: rotate(8deg); }
+.pose-point-up .m-arm-r { transform: rotate(-172deg); }
+.pose-point-down .m-arm-l { transform: rotate(8deg); }
+.pose-point-down .m-arm-r { transform: rotate(-30deg); }
+.pose-hold .m-arm-l { transform: rotate(-38deg); }
+.pose-hold .m-arm-r { transform: rotate(38deg); }
+.pose-cross .m-arm-l { transform: rotate(-62deg); }
+.pose-cross .m-arm-r { transform: rotate(62deg); }
+.pose-fly .m-arm-l { transform: rotate(125deg); }
+.pose-fly .m-arm-r { transform: rotate(-125deg); }
 
 /* actions: squash and stretch on every landing */
 .act-jump .m-bot { animation: m-jump .7s cubic-bezier(.3,.7,.3,1) both; transform-origin: 50% 100%; }
@@ -78,6 +88,13 @@
 .act-point-left .m-bot, .act-point-right .m-bot { animation: m-lean 1.4s ease both; transform-origin: 50% 100%; }
 .act-point-left .m-bot { --lean: -4deg; }
 @keyframes m-lean { 20%, 80% { transform: rotate(var(--lean, 4deg)); } }
+
+/* effects for motion */
+.m-trail { animation: m-fx-in .3s ease both; }
+.m-dust circle { animation: m-dust .8s ease-out both; transform-origin: center; }
+@keyframes m-dust { from { opacity: 0; transform: scale(.4); } 40% { opacity: 1; } to { opacity: 0; transform: scale(1.3) translateY(-4px); } }
+.act-fly .m-bot { animation: m-fly 1.4s cubic-bezier(.5,0,.75,0) both; }
+@keyframes m-fly { 20% { transform: translateY(6px) scale(1.06, .92); } 100% { transform: translateY(-140%) rotate(-6deg); } }
 
 /* sleeping robots stop floating */
 .mood-sleepy .m-float { animation-duration: 6s; }

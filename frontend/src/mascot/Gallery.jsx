@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import Mascot from './Mascot.jsx';
-import { COLORS, VARIANTS, EXPRESSIONS, ACTIONS } from './model.js';
+import { COLORS, VARIANTS, EXPRESSIONS, ACTIONS, POSES } from './model.js';
 import { MascotProvider, useMascot } from './MascotProvider.jsx';
 
 const EVENTS = ['algorithm-picked', 'process-added', 'process-removed', 'process-limit', 'invalid-input', 'input-valid', 'run-start', 'run-done', 'run-error', 'idle-gap-seen', 'compare-shown', 'chat-sent', 'chat-typing', 'chat-done', 'chat-failed', 'chat-unclear', 'poke', 'double-poke', 'hover'];
@@ -43,6 +43,15 @@ export default function Gallery() {
         </div>
       </section>
       <MascotProvider><LiveBot /></MascotProvider>
+      <h2>Poses</h2>
+      <div className="gallery-grid">
+        {POSES.map((pz, i) => (
+          <figure key={pz}>
+            <Mascot color={Object.keys(COLORS)[i % 4]} pose={pz} mood={['happy', 'neutral', 'excited'][i % 3]} track={false} size={110} />
+            <figcaption>{pz}</figcaption>
+          </figure>
+        ))}
+      </div>
       <h2>Every expression</h2>
       <div className="gallery-grid">
         {Object.keys(EXPRESSIONS).map((m, i) => (

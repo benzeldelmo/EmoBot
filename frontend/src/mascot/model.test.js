@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COLORS, VARIANTS, EXPRESSIONS, ACTIONS, EYE_SHAPES, gazeTarget, headTilt, nextBlinkDelay } from './model.js';
+import { COLORS, VARIANTS, EXPRESSIONS, ACTIONS, EYE_SHAPES, POSES, gazeTarget, headTilt, nextBlinkDelay } from './model.js';
 
 test('four colours, trim is the exact Google colour', () => {
   assert.deepEqual(Object.keys(COLORS).sort(), ['blue', 'green', 'red', 'yellow']);
@@ -13,8 +13,8 @@ test('four colours, trim is the exact Google colour', () => {
 
 test('variants', () => assert.deepEqual(VARIANTS, ['full', 'head', 'compact', 'icon']));
 
-test('all 15 expressions exist with a known eye shape', () => {
-  const names = ['neutral', 'happy', 'thinking', 'focused', 'confused', 'worried', 'excited', 'celebrating', 'sleepy', 'surprised', 'sad', 'frustrated', 'curious', 'talking', 'loading'];
+test('all 17 expressions exist with a known eye shape', () => {
+  const names = ['neutral', 'happy', 'thinking', 'focused', 'confused', 'worried', 'excited', 'celebrating', 'sleepy', 'surprised', 'sad', 'frustrated', 'curious', 'talking', 'loading', 'playful', 'determined'];
   assert.deepEqual(Object.keys(EXPRESSIONS).sort(), [...names].sort());
   for (const n of names) {
     assert.ok(EYE_SHAPES.includes(EXPRESSIONS[n].eyes), `${n} eyes`);
@@ -22,8 +22,8 @@ test('all 15 expressions exist with a known eye shape', () => {
   }
 });
 
-test('all 14 actions exist with a positive duration', () => {
-  const names = ['wave', 'walk', 'jump', 'bounce', 'point-left', 'point-right', 'point-up', 'point-down', 'peek', 'sit', 'sleep', 'wake', 'present', 'celebrate'];
+test('all 15 actions exist with a positive duration', () => {
+  const names = ['wave', 'walk', 'jump', 'bounce', 'point-left', 'point-right', 'point-up', 'point-down', 'peek', 'sit', 'sleep', 'wake', 'present', 'celebrate', 'fly'];
   assert.deepEqual(Object.keys(ACTIONS).sort(), [...names].sort());
   for (const n of names) assert.ok(ACTIONS[n].ms > 0, n);
 });
@@ -54,4 +54,24 @@ test('blink delay is a single value in range, sometimes a double blink', () => {
   const late = nextBlinkDelay(() => 0.999);
   assert.ok(late.delay <= 6000 && late.delay >= 2000);
   assert.equal(late.double, false);
+});
+
+test('v2 faces: wink and smirk, used by playful and determined', () => {
+  assert.ok(EYE_SHAPES.includes('wink'));
+  assert.ok(EYE_SHAPES.includes('smirk'));
+  assert.equal(EXPRESSIONS.playful.eyes, 'wink');
+  assert.equal(EXPRESSIONS.determined.eyes, 'smirk');
+});
+
+test('arm poses', () => {
+  assert.deepEqual(POSES, ['rest', 'wave', 'cheer', 'point-left', 'point-right', 'point-up', 'point-down', 'hold', 'cross', 'fly']);
+});
+
+test('every action uses a known arm pose', () => {
+  for (const [name, a] of Object.entries(ACTIONS)) assert.ok(POSES.includes(a.arms), `${name}: ${a.arms}`);
+  assert.equal(ACTIONS.wave.arms, 'wave');
+  assert.equal(ACTIONS.bounce.arms, 'rest');
+  assert.equal(ACTIONS.celebrate.arms, 'cheer');
+  assert.equal(ACTIONS.present.arms, 'hold');
+  assert.equal(ACTIONS.fly.arms, 'fly');
 });

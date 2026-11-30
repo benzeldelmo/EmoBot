@@ -3,18 +3,21 @@
 
 // body = main shell, rim = lighter face ring, trim = exact Google colour (lower band), foot = feet.
 export const COLORS = {
-  blue: { body: '#A8C7FA', rim: '#D2E3FC', trim: '#4285F4', foot: '#3367D6' },
-  red: { body: '#F6AEA9', rim: '#FAD2CF', trim: '#EA4335', foot: '#C5221F' },
-  yellow: { body: '#FDE293', rim: '#FEEFC3', trim: '#FBBC05', foot: '#E8A600' },
-  green: { body: '#A8DAB5', rim: '#CEEAD6', trim: '#34A853', foot: '#188038' },
+  blue: { body: '#7BAAF7', rim: '#AECBFA', trim: '#4285F4', foot: '#3367D6' },
+  red: { body: '#F28B82', rim: '#F6AEA9', trim: '#EA4335', foot: '#C5221F' },
+  yellow: { body: '#FDD663', rim: '#FDE293', trim: '#FBBC05', foot: '#E8A600' },
+  green: { body: '#81C995', rim: '#A8DAB5', trim: '#34A853', foot: '#188038' },
 };
 
 export const VARIANTS = ['full', 'head', 'compact', 'icon'];
 
-export const EYE_SHAPES = ['pill', 'arc-up', 'arc-down', 'half', 'wide', 'dot', 'closed', 'squint'];
+export const EYE_SHAPES = ['pill', 'arc-up', 'arc-down', 'half', 'wide', 'dot', 'closed', 'squint', 'wink', 'smirk'];
+
+// Arm poses. 'rest' = mittens down at the sides.
+export const POSES = ['rest', 'wave', 'cheer', 'point-left', 'point-right', 'point-up', 'point-down', 'hold', 'cross', 'fly'];
 
 // mouth: null | smile | open | o | flat | wavy | frown | small | talk
-// fx: null | zzz | sweat | sparkle | question | exclaim | dots
+// fx: null | zzz | sweat | sparkle | question | exclaim | dots | trail | dust | smoke
 export const EXPRESSIONS = {
   neutral: { eyes: 'pill', mouth: null, fx: null, tilt: 0 },
   happy: { eyes: 'arc-up', mouth: 'smile', fx: null, tilt: 0 },
@@ -31,24 +34,27 @@ export const EXPRESSIONS = {
   curious: { eyes: 'pill', mouth: 'small', fx: null, tilt: 7 },
   talking: { eyes: 'pill', mouth: 'talk', fx: null, tilt: 0 },
   loading: { eyes: 'dot', mouth: null, fx: 'dots', tilt: 0 },
+  playful: { eyes: 'wink', mouth: 'smile', fx: null, tilt: 5 },
+  determined: { eyes: 'smirk', mouth: 'flat', fx: null, tilt: -3 },
 };
 
-// arms: which arm pose to show while the action plays (null = arms hidden).
+// arms: the arm pose (from POSES) shown while the action plays.
 export const ACTIONS = {
   wave: { ms: 1200, arms: 'wave' },
-  walk: { ms: 1600, arms: null },
-  jump: { ms: 700, arms: 'up' },
-  bounce: { ms: 600, arms: null },
+  walk: { ms: 1600, arms: 'rest' },
+  jump: { ms: 700, arms: 'cheer' },
+  bounce: { ms: 600, arms: 'rest' },
   'point-left': { ms: 1400, arms: 'point-left' },
   'point-right': { ms: 1400, arms: 'point-right' },
   'point-up': { ms: 1400, arms: 'point-up' },
   'point-down': { ms: 1400, arms: 'point-down' },
-  peek: { ms: 1800, arms: null },
-  sit: { ms: 1500, arms: null },
-  sleep: { ms: 2000, arms: null },
-  wake: { ms: 900, arms: 'up' },
-  present: { ms: 1600, arms: 'present' },
-  celebrate: { ms: 1500, arms: 'up' },
+  peek: { ms: 1800, arms: 'rest' },
+  sit: { ms: 1500, arms: 'rest' },
+  sleep: { ms: 2000, arms: 'rest' },
+  wake: { ms: 900, arms: 'cheer' },
+  present: { ms: 1600, arms: 'hold' },
+  celebrate: { ms: 1500, arms: 'cheer' },
+  fly: { ms: 1400, arms: 'fly' },
 };
 
 // Pupil offset toward the pointer, clamped to maxTravel. No pointer (touch ended) = look straight ahead.
