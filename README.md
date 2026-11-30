@@ -56,6 +56,12 @@ cd backend
 python3 -m unittest -v
 ```
 
+## Run frontend tests
+```bash
+cd frontend
+npm test
+```
+
 ## Algorithms and conventions
 - FCFS: non-preemptive, ties follow input order.
 - SJF: non-preemptive, shortest available burst first.
@@ -86,14 +92,24 @@ EmoBot/
 ├── frontend/
 │   ├── index.html
 │   ├── package.json
-│   ├── public/bot/         EmoBot mascot images
+│   ├── public/favicon.svg
 │   └── src/
 │       ├── App.jsx, main.jsx
 │       ├── Landing.jsx     landing page
 │       ├── Simulator.jsx   simulator, Gantt chart, metrics, assistant
-│       ├── Controls.jsx    form controls
-│       ├── data.js, prefs.js
-│       └── styles.css
+│       ├── Controls.jsx    theme and sound toggles
+│       ├── data.js         limits, colours, chat helpers
+│       ├── prefs.js        saved theme, sound and chosen EmoBot
+│       ├── styles.css      design tokens and layout
+│       ├── *.test.js       frontend tests (npm test)
+│       └── mascot/         the EmoBot characters, drawn in SVG
+│           ├── Mascot.jsx         one robot: colour, variant, mood, action
+│           ├── model.js           colours, expressions, actions, gaze and blink maths
+│           ├── controller.js      app events -> mood (sleep, priorities)
+│           ├── MascotProvider.jsx shares the user's robot mood with every screen
+│           ├── BotPicker.jsx, BotMenu.jsx  choose your EmoBot
+│           ├── Family.jsx, Cameo.jsx       the four robots together
+│           └── useGaze.js, useDrag.js      pointer tracking and drag
 ├── docs/
 │   ├── USER_GUIDE.md
 │   └── TEST_CASES.md
