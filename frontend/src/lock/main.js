@@ -85,7 +85,15 @@ setInterval(tick, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) status().then(tick, tick); });
 status().then(data => { if (data.launched) window.location.replace('/'); else tick(); }, () => tick());
 
-// ---- password form ----
+// ---- password form (behind the "Part of the team?" link) ----
+const toggle = $('team-toggle');
+const openTeam = open => {
+  form.hidden = !open;
+  toggle.setAttribute('aria-expanded', String(open));
+  if (open) pw.focus(); else { setError(''); dispatch({ type: 'blur', empty: true }); toggle.focus(); }
+};
+toggle.addEventListener('click', () => openTeam(form.hidden));
+form.addEventListener('keydown', e => { if (e.key === 'Escape' && !pw.value && !state.busy) openTeam(false); });
 pw.addEventListener('focus', () => dispatch({ type: 'focus' }));
 pw.addEventListener('blur', () => dispatch({ type: 'blur', empty: !pw.value }));
 pw.addEventListener('input', () => { form.classList.remove('shake'); art.classList.remove('shake'); setError(''); dispatch({ type: 'type' }); });

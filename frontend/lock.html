@@ -32,8 +32,10 @@
           </div>
         </div>
 
-        <form class="team lock-in" style="--i:4" id="team" novalidate>
-          <label for="pw" class="team-label">Part of the team?</label>
+        <div class="team-wrap lock-in" style="--i:4">
+        <button type="button" class="team-toggle" id="team-toggle" aria-expanded="false" aria-controls="team">Part of the team? <span>Unlock early</span></button>
+        <form class="team" id="team" novalidate hidden>
+          <label for="pw" class="team-label">Team password</label>
           <div class="team-row" id="team-row">
             <div class="team-field">
               <input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Enter team password" maxlength="200" required aria-describedby="pw-err say" />
@@ -45,6 +47,7 @@
           </div>
           <p class="team-err" id="pw-err" aria-live="assertive"></p>
         </form>
+        </div>
 
         <p class="lock-foot lock-in" style="--i:5">See you soon!</p>
       </section>
