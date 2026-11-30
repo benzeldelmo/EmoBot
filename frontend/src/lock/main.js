@@ -15,6 +15,9 @@ const pw = $('pw');
 const eye = $('eye');
 const go = $('go');
 const form = $('team');
+const err = $('pw-err');
+// Errors live next to the field (announced, red border); the bubble stays playful.
+const setError = text => { err.textContent = text; pw.setAttribute('aria-invalid', text ? 'true' : 'false'); };
 
 // Preload every pose so switching never flickers or shifts the layout.
 Object.values(POSES).forEach(src => { const i = new Image(); i.src = src; });
@@ -85,7 +88,7 @@ status().then(data => { if (data.launched) window.location.replace('/'); else ti
 // ---- password form ----
 pw.addEventListener('focus', () => dispatch({ type: 'focus' }));
 pw.addEventListener('blur', () => dispatch({ type: 'blur', empty: !pw.value }));
-pw.addEventListener('input', () => { form.classList.remove('shake'); art.classList.remove('shake'); dispatch({ type: 'type' }); });
+pw.addEventListener('input', () => { form.classList.remove('shake'); art.classList.remove('shake'); setError(''); dispatch({ type: 'type' }); });
 eye.addEventListener('click', () => {
   const show = pw.type === 'password';
   pw.type = show ? 'text' : 'password';
@@ -99,7 +102,7 @@ eye.addEventListener('click', () => {
 form.addEventListener('submit', async e => {
   e.preventDefault();
   if (state.busy || state.done) return;
-  if (!pw.value) { pw.focus(); return; }
+  if (!pw.value) { setError('Type the team password first.'); pw.focus(); return; }
   dispatch({ type: 'submit' });
   try {
     const res = await fetch(`${API}/api/unlock`, {
@@ -110,12 +113,14 @@ form.addEventListener('submit', async e => {
     if (res.ok) { celebrateAndEnter('success'); return; }
     const data = await res.json().catch(() => ({}));
     dispatch({ type: 'fail' });
-    if (res.status === 429) say.textContent = data.error || 'Too many tries. Wait a minute, then try again.';
+    // Wrong password: the bots' bubble already says so; the field just turns red (and is described by the bubble).
+    setError(res.status === 429 ? data.error || 'Too many tries. Wait a minute, then try again.' : '');
+    pw.setAttribute('aria-invalid', 'true');
     shake();
     pw.select();
   } catch {
     dispatch({ type: 'fail' });
-    say.textContent = "We couldn't reach the server. Check your connection and try again.";
+    setError("We couldn't reach the server. Check your connection and try again.");
     shake();
   }
 });

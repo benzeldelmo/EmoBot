@@ -6,6 +6,12 @@ test('six poses, one picture each', () => {
   assert.deepEqual(Object.keys(POSES).sort(), ['curious', 'denied', 'guarding', 'privacy', 'unlocked', 'verifying']);
 });
 
+test('idle bots stay quiet, so the bubble never repeats the description', () => {
+  assert.equal(initial.say, '');
+  const back = next(next(initial, { type: 'focus' }), { type: 'blur', empty: true });
+  assert.equal(back.say, '');
+});
+
 test('focus makes the team curious; leaving an empty field goes back to guarding', () => {
   let s = next(initial, { type: 'focus' });
   assert.equal(s.pose, 'curious');

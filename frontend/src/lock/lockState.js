@@ -11,7 +11,7 @@ export const POSES = {
 };
 
 const SAY = {
-  guarding: 'The EmoBots are on guard.',
+  guarding: '', // idle: the page copy already says it; the bubble only speaks when the bots react
   curious: 'Hmm... are you one of us?',
   privacy: "We won't peek!",
   verifying: 'Checking your access...',
