@@ -15,3 +15,11 @@ test('network error', () => assert.equal(classifyReply({ ...base, usedGemini: tr
 test('Gemini server error', () => assert.equal(classifyReply({ ...base, usedGemini: true, status: 502 }), 'failed'));
 test('Gemini off, specific rule answer', () => assert.equal(classifyReply(base), 'rule'));
 test('Gemini off, question not understood', () => assert.equal(classifyReply({ ...base, ruleText: answerFor('xyz') }), 'unclear'));
+
+// Each EmoBot represents one algorithm (owner decision): Blue FCFS, Red SJF, Yellow SRTF, Green Priority.
+import { ALGO_BOT, BOT_ALGO, algorithms } from './data.js';
+test('every algorithm has its own EmoBot, and back again', () => {
+  assert.deepEqual(ALGO_BOT, { FCFS: 'blue', SJF: 'red', SRTF: 'yellow', PRIORITY: 'green' });
+  for (const a of algorithms) assert.equal(BOT_ALGO[ALGO_BOT[a.id]], a.id);
+  assert.equal(new Set(Object.values(ALGO_BOT)).size, 4);
+});

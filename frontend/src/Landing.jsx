@@ -121,16 +121,15 @@ export default function Landing({ theme, onToggleTheme, bot, meet }) {
           <article className="tile b-algos" data-reveal style={{ '--d': 0 }}>
             <h3>Four schedulers.<br /><span>One click apart.</span></h3>
             <ul className="algo-big">
-              <li><b>FCFS</b>First come, first served</li>
-              <li><b>SJF</b>Shortest job first</li>
-              <li><b>SRTF</b>Shortest remaining time</li>
-              <li><b>Priority</b>Preemptive or not</li>
+              {[['FCFS', 'blue', 'First come, first served'], ['SJF', 'red', 'Shortest job first'], ['SRTF', 'yellow', 'Shortest remaining time'], ['Priority', 'green', 'Preemptive or not']].map(([name, b, text]) => (
+                <li key={name}><Mascot variant="head" color={b} size={36} track={false} /><span><b>{name}</b>{text}</span></li>
+              ))}
             </ul>
           </article>
           <article className="tile b-bot" data-reveal style={{ '--d': 1 }}>
             <Mascot color={bot} size={120} mood="happy" />
-            <h3>Meet the EmoBots.</h3>
-            <p>Pick Blue, Red, Yellow or Green. Your EmoBot reacts to your runs and answers your questions.</p>
+            <h3>One EmoBot per algorithm.</h3>
+            <p>Blue runs FCFS, Red runs SJF, Yellow runs SRTF and Green runs Priority. They tell you what went right or wrong.</p>
           </article>
           <article className="tile b-metrics" data-reveal style={{ '--d': 0 }}>
             <h3>Every metric, per process.</h3>
@@ -217,13 +216,30 @@ export default function Landing({ theme, onToggleTheme, bot, meet }) {
 
       <footer className="footer">
         <div className="footer-inner">
-          <span>EmoBot · made by AmbotSaEmo</span>
-          <nav aria-label="Footer">
+          <div className="footer-brand">
+            <Wordmark size={24} />
+            <p>A free CPU scheduling simulator with four study buddies. Made for students learning operating systems.</p>
+          </div>
+          <nav className="footer-col" aria-label="Product">
+            <h2>Product</h2>
             <a href="#app">Simulator</a>
+            <a href="#meet">Meet the EmoBots</a>
             <a href="#how">How it works</a>
             <a href="#faq">FAQ</a>
           </nav>
+          <div className="footer-col">
+            <h2>Developers</h2>
+            <p>Made by AmbotSaEmo, a student developer group.</p>
+            <a href="https://github.com/benzeldelmo/EmoBot" target="_blank" rel="noreferrer">GitHub repository</a>
+            <a href="https://github.com/benzeldelmo/EmoBot/issues" target="_blank" rel="noreferrer">Contact us (GitHub issues)</a>
+          </div>
+          <nav className="footer-col" aria-label="Legal">
+            <h2>Legal</h2>
+            <a href="#privacy">Privacy Policy</a>
+            <a href="#terms">Terms of Use</a>
+          </nav>
         </div>
+        <p className="footer-base">© 2026 AmbotSaEmo · EmoBots</p>
       </footer>
     </div>
   );

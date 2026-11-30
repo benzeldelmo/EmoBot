@@ -1,15 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, FileDown, MessageCircle, Play, Plus, Send, Trash2, Trophy, X } from 'lucide-react';
-import { API, algorithms, initialProcesses, colorOf, ticksFor, pidOf, problemsFor, compareText, answerFor, classifyReply, sentences, LIMITS, TIE_RULE } from './data.js';
+import { API, ALGO_BOT, BOT_ALGO, algorithms, initialProcesses, colorOf, ticksFor, pidOf, problemsFor, compareText, answerFor, classifyReply, sentences, LIMITS, TIE_RULE } from './data.js';
 import { sfx } from './prefs.js';
 import { SoundToggle, ThemeToggle } from './Controls.jsx';
 import BotPicker, { BOT_INFO } from './mascot/BotPicker.jsx';
-import BotMenu from './mascot/BotMenu.jsx';
 import { trapTab } from './focus.js';
 import Mascot from './mascot/Mascot.jsx';
 import Wordmark from './Wordmark.jsx';
 import { useMascot } from './mascot/MascotProvider.jsx';
-import Cameo from './mascot/Cameo.jsx';
 
 const quickQuestions = ['What is waiting time?', 'How do ties work?', 'How do I read the Gantt chart?'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -71,7 +69,7 @@ function Typed({ text, onStart, onTick, onDone }) {
   );
 }
 
-function Welcome({ onClose, bot, onBot }) {
+function Welcome({ onClose, bot, onPick }) {
   const btn = useRef(null);
   const box = useRef(null);
   // Mount-only: re-running on every parent render (onClose is a new function each time) stole focus mid-keypress.
@@ -83,19 +81,21 @@ function Welcome({ onClose, bot, onBot }) {
   // Keys are handled on the dialog itself, so no window listener can be torn down between key events.
   const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } else trapTab(e, box.current); };
   const [wave, setWave] = useState(0);
-  const choose = b => { onBot(b); setWave(w => w + 1); };
+  const choose = b => { onPick(b); setWave(w => w + 1); };
+  const algo = algorithms.find(a => a.id === BOT_ALGO[bot]);
   return (
     <div className="welcome-scrim" onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={box} className="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title" aria-describedby="welcome-desc" onKeyDown={onKey}>
         <button type="button" className="icon-btn welcome-close" aria-label="Close" onClick={onClose}><X size={20} /></button>
         <div className={`welcome-preview tone-${bot}`}>
           <Mascot color={bot} size={168} mood="happy" action={wave ? 'jump' : null} seq={wave} />
-          <p className="welcome-name">{BOT_INFO[bot].name}</p>
+          <p className="welcome-name">{BOT_INFO[bot].name} · {algo.short}</p>
+          <p className="welcome-algo">{algo.detail}</p>
         </div>
         <div className="welcome-body">
           <header>
-            <h2 id="welcome-title">Pick your EmoBot</h2>
-            <p id="welcome-desc">Your study buddy for CPU scheduling. Switch anytime from the top bar.</p>
+            <h2 id="welcome-title">Meet the EmoBots</h2>
+            <p id="welcome-desc">Each EmoBot runs one scheduling algorithm. Pick one to start; you can switch anytime.</p>
           </header>
           <BotPicker value={bot} onChange={choose} />
           <p className="welcome-tag">“Ambot sa imo, EmoBot na ang bahala!”</p>
@@ -105,7 +105,7 @@ function Welcome({ onClose, bot, onBot }) {
             <li><b>3</b>Run and compare</li>
           </ol>
           <footer className="welcome-actions">
-            <button ref={btn} className="btn btn-primary btn-pill btn-lg" onClick={onClose}>Continue with {BOT_INFO[bot].name}</button>
+            <button ref={btn} className="btn btn-primary btn-pill btn-lg" onClick={onClose}>Start with {algo.short}</button>
           </footer>
         </div>
       </div>
@@ -115,13 +115,22 @@ function Welcome({ onClose, bot, onBot }) {
 
 export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
   const [view, setView] = useState('setup'); // setup | loading | results
-  const [algorithm, setAlgorithm] = useState('FCFS');
+  const [algorithm, setAlgorithm] = useState(() => BOT_ALGO[bot] ?? 'FCFS');
+  const algoBot = ALGO_BOT[algorithm]; // the EmoBot for the selected algorithm does the talking
   const [processes, setProcesses] = useState(initialProcesses);
   const [priorityMode, setPriorityMode] = useState('non-preemptive');
   const [lowerNumberHigher, setLowerNumberHigher] = useState(true);
   const [run, setRun] = useState(null); // snapshot of the last successful run
   const [error, setError] = useState('');
-  const [chat, setChat] = useState([{ from: 'bot', text: 'Hi, I am EmoBot! Pick an algorithm, check the processes, then press Run.' }]);
+  const [chat, setChat] = useState([{ from: 'bot', text: 'Hi! Ask me anything about CPU scheduling or about your results.' }]);
+  // What the EmoBot beside the Run button is saying (outside the chat).
+  const [speech, setSpeech] = useState(null); // { text, id }
+  const speak = text => setSpeech({ text, id: Date.now() });
+  useEffect(() => {
+    if (!speech) return undefined;
+    const t = setTimeout(() => setSpeech(null), 6000);
+    return () => clearTimeout(t);
+  }, [speech]);
   const [question, setQuestion] = useState('');
   const [chatOpen, setChatOpen] = useState(false);
   const [asking, setAsking] = useState(false); // waiting for the answer
@@ -138,14 +147,6 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
   const selected = algorithms.find(a => a.id === algorithm);
   const issues = problemsFor(processes);
   const mascot = useMascot();
-  const [cameo, setCameo] = useState(0);
-  const [snack, setSnack] = useState(null); // { text, error, id }
-  const notify = (text, error = false) => setSnack({ text, error, id: Date.now() });
-  useEffect(() => {
-    if (!snack) return undefined;
-    const t = setTimeout(() => setSnack(null), 4000);
-    return () => clearTimeout(t);
-  }, [snack]);
   const { emit } = mascot;
   const poke = { onClick: () => emit({ type: 'poke' }), onDoubleClick: () => emit({ type: 'double-poke' }), onPointerEnter: e => e.pointerType === 'mouse' && emit({ type: 'hover' }) };
 
@@ -156,7 +157,6 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
     if (firstCheck.current) { firstCheck.current = false; return; }
     emit({ type: invalid ? 'invalid-input' : 'input-valid' });
   }, [invalid, emit]);
-  const say = text => setChat(c => [...c, { from: 'bot', text, typed: true }]);
   const scrollChat = () => chatEnd.current?.scrollIntoView({ block: 'nearest' });
 
   const closeWelcome = () => {
@@ -166,8 +166,9 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
 
   const pickAlgorithm = a => {
     setAlgorithm(a.id);
+    onBot(ALGO_BOT[a.id]);
     emit({ type: 'algorithm-picked' });
-    say(`${a.name}: ${a.detail}`);
+    speak(`${BOT_INFO[ALGO_BOT[a.id]].name} runs ${a.short}. ${a.detail}`);
   };
 
   const updateProcess = (index, field, value) => {
@@ -214,18 +215,13 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
       setRun({ algorithm, all, priorities: payload.map(p => p.priority), priorityMode, lowerNumberHigher });
       setView('results');
       emit({ type: 'run-done' });
-      setCameo(c => c + 1);
-      notify('Simulation complete');
       sfx.success();
-      say(`Done! ${selected.short} finished ${payload.length} processes at time ${all[algorithm].makespan}. ${compareText(all)}`);
     } catch (e) {
       const msg = e instanceof TypeError ? 'Cannot reach the EmoBot engine. Start the backend (python app.py) and try again.' : e.message;
       setError(msg);
       setView('setup');
       emit({ type: 'run-error' });
-      notify(msg, true);
       sfx.error();
-      say(`Something needs fixing: ${msg}`);
     }
   };
 
@@ -340,7 +336,6 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
           <button className="btn btn-ghost chat-toggle" onClick={() => setChatOpen(true)} aria-label="Open EmoBot chat">
             <MessageCircle size={18} /> <span>Ask EmoBot</span>
           </button>
-          <BotMenu value={bot} onChange={onBot} mood={mascot.mood} action={null} />
         </div>
       </header>
 
@@ -353,6 +348,7 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
                 <div className="algo-list" role="radiogroup" aria-labelledby="algo-title">
                   {algorithms.map(a => (
                     <button key={a.id} role="radio" aria-checked={algorithm === a.id} className={`algo ${algorithm === a.id ? 'on' : ''}`} onClick={() => pickAlgorithm(a)}>
+                      <Mascot variant="head" color={ALGO_BOT[a.id]} size={28} track={false} mood={algorithm === a.id ? 'happy' : 'neutral'} />
                       <span className="algo-name">{a.name}</span>
                       <span className="algo-code">{a.short}</span>
                     </button>
@@ -409,10 +405,10 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
                 </div>
                 <div className="run-bar">
                   <div className="guide-slot">
-                    <Mascot variant="compact" color={bot} size={52} mood={mascot.mood} action={mascot.action} seq={mascot.seq} {...poke} />
+                    <Mascot variant="compact" color={algoBot} size={52} mood={mascot.mood} action={mascot.action} seq={mascot.seq} {...poke} />
                   </div>
-                  <p className={error || issues.length ? 'msg-err' : 'msg-ok'} role={error || issues.length ? 'alert' : undefined}>
-                    {error || (issues.length ? `${issues[0]}${issues.length > 1 ? ` (${issues.length - 1} more)` : ''}` : TIE_RULE)}
+                  <p key={speech?.id ?? 'rule'} className={`bubble ${error || issues.length ? 'msg-err' : 'msg-ok'}`} role={error || issues.length ? 'alert' : 'status'}>
+                    {error || (issues.length ? `${issues[0]}${issues.length > 1 ? ` (${issues.length - 1} more)` : ''}` : speech?.text ?? TIE_RULE)}
                   </p>
                   <button className="btn btn-primary" data-sound="none" disabled={issues.length > 0} onClick={runAll}>Run {selected.short} <Play size={16} /></button>
                 </div>
@@ -422,7 +418,7 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
 
           {view === 'loading' && (
             <div className="loading" role="status">
-              <Mascot variant="full" color={bot} size={150} mood={mascot.mood} action={mascot.action} seq={mascot.seq} />
+              <Mascot variant="full" color={algoBot} size={150} mood={mascot.mood} action={mascot.action} seq={mascot.seq} />
               <p>Scheduling {processes.length} processes with {selected.short}…</p>
               <div className="loader" aria-hidden="true"><i /><i /><i /><i /></div>
             </div>
@@ -432,7 +428,7 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
             <div className="results">
               <section className="tile res-top drop" style={{ '--i': 0 }}>
                 <div className="res-bot">
-                  <Mascot variant="compact" color={bot} size={56} mood={mascot.mood} action={mascot.action} seq={mascot.seq} {...poke} />
+                  <Mascot variant="compact" color={ALGO_BOT[run.algorithm]} size={56} mood={mascot.mood} action={mascot.action} seq={mascot.seq} {...poke} />
                 </div>
                 <div className="res-title">
                   <h1>{runAlgo.name}</h1>
@@ -440,6 +436,7 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
                     {result.processes.length} processes · finished at time {result.makespan}
                     {run.algorithm === 'PRIORITY' && ` · ${run.priorityMode}, ${run.lowerNumberHigher ? 'lowest' : 'highest'} number wins`}
                   </p>
+                  <p className="bubble res-bubble" role="status">Done! {runAlgo.short} finished {result.processes.length} processes at time {result.makespan}.</p>
                 </div>
                 <div className="res-actions no-print">
                   <button className="btn btn-ghost" onClick={() => setView('setup')}><ArrowLeft size={16} /> Edit setup</button>
@@ -497,7 +494,7 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
                       const wt = r.averages.waitingTime;
                       return (
                         <tr key={a.id} className={a.id === run.algorithm ? 'mine' : ''}>
-                          <td>{a.short}{wt === bestWait && <Trophy size={13} className="best-ico" aria-label="lowest waiting time" />}</td>
+                          <td><span className="cmp-algo"><Mascot variant="head" color={ALGO_BOT[a.id]} size={22} track={false} />{a.short}</span>{wt === bestWait && <Trophy size={13} className="best-ico" aria-label="lowest waiting time" />}</td>
                           <td>{r.averages.turnaroundTime}</td>
                           <td className="wt-cell"><i style={{ width: `${maxWait ? (wt / maxWait) * 100 : 0}%`, '--i': i }} /><span>{wt}</span></td>
                           <td>{r.averages.responseTime}</td>
@@ -514,7 +511,7 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
 
         <aside className={`chat ${chatOpen ? 'open' : ''}`} aria-label="EmoBot guide">
           <div className="chat-head">
-            <Mascot variant="head" color={bot} size={40} mood={mascot.mood} action={mascot.action} seq={mascot.seq} {...poke} />
+            <Mascot variant="head" color={algoBot} size={40} mood={mascot.mood} action={mascot.action} seq={mascot.seq} {...poke} />
             <div>
               <strong>EmoBot</strong>
               <span className={asking || answering ? 'status-live' : ''} aria-live="polite">{asking ? 'Thinking…' : answering ? 'Answering…' : 'Scheduling guide'}</span>
@@ -554,13 +551,7 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
         {chatOpen && <div className="scrim" onClick={() => setChatOpen(false)} />}
       </div>
 
-      {snack && (
-        <div key={snack.id} className={`snackbar no-print ${snack.error ? 'err' : 'ok'}`} role="status">
-          {!snack.error && <Cameo bot={bot} play={cameo} />}
-          <span>{snack.text}</span>
-        </div>
-      )}
-      {welcome && <Welcome onClose={closeWelcome} bot={bot} onBot={onBot} />}
+      {welcome && <Welcome onClose={closeWelcome} bot={algoBot} onPick={b => pickAlgorithm(algorithms.find(a => a.id === BOT_ALGO[b]))} />}
     </div>
   );
 }

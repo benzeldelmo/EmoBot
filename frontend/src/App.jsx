@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Landing from './Landing.jsx';
 import Simulator from './Simulator.jsx';
 import Gallery from './mascot/Gallery.jsx';
+import Legal from './Legal.jsx';
 import LaunchTransition from './mascot/LaunchTransition.jsx';
 import MeetStage from './mascot/MeetStage.jsx';
 import { launchTimeline, canLaunch } from './mascot/launch.js';
@@ -15,6 +16,8 @@ const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').ma
 export default function App() {
   const [app, setApp] = useState(isApp);
   const [launching, setLaunching] = useState(false);
+  const legalPage = () => ({ '#privacy': 'privacy', '#terms': 'terms' })[window.location.hash] ?? null;
+  const [legal, setLegal] = useState(legalPage);
   const phase = useRef('idle');
   const [theme, setTheme] = useState(initialTheme);
   const [bot, setBotState] = useState(initialBot);
@@ -28,6 +31,8 @@ export default function App() {
   useEffect(() => {
     const timers = [];
     const onHash = () => {
+      setLegal(legalPage());
+      if (legalPage()) window.scrollTo(0, 0);
       const next = isApp();
       if (next === appRef.current) return;
       if (next) {
@@ -64,7 +69,7 @@ export default function App() {
 
   return (
     <MascotProvider>
-      {app ? <Simulator theme={theme} onToggleTheme={toggleTheme} bot={bot} onBot={setBot} /> : <Landing theme={theme} onToggleTheme={toggleTheme} bot={bot} meet={<MeetStage bot={bot} onBot={setBot} />} />}
+      {legal ? <Legal page={legal} /> : app ? <Simulator theme={theme} onToggleTheme={toggleTheme} bot={bot} onBot={setBot} /> : <Landing theme={theme} onToggleTheme={toggleTheme} bot={bot} meet={<MeetStage bot={bot} onBot={setBot} />} />}
       {launching && <LaunchTransition reduced={reduced()} />}
     </MascotProvider>
   );

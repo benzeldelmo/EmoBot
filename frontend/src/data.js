@@ -11,6 +11,10 @@ export const algorithms = [
 // Same limits as backend/scheduler.py, checked here first so the form explains them.
 export const LIMITS = { processes: 20, time: 100, priority: 99, question: 500 };
 
+// Each EmoBot represents one algorithm.
+export const ALGO_BOT = { FCFS: 'blue', SJF: 'red', SRTF: 'yellow', PRIORITY: 'green' };
+export const BOT_ALGO = Object.fromEntries(Object.entries(ALGO_BOT).map(([a, b]) => [b, a]));
+
 export const TIE_RULE = 'Ties go to the earlier arrival, then the lower process number.';
 
 // Process IDs are positional (P1..Pn) and never typed, so they are always unique.
