@@ -42,14 +42,14 @@ function useReveal() {
     const root = document.documentElement;
     const els = [...document.querySelectorAll('[data-reveal]')];
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
-      els.forEach(e => e.classList.add('in'));
+      els.forEach(e => e.setAttribute('data-shown', ''));
       document.querySelectorAll('.how li').forEach(li => li.classList.add('lit')); // still: show the finished line
       document.querySelector('.how')?.style.setProperty('--p', '1');
       return undefined;
     }
     root.classList.add('reveal-on');
     const io = new IntersectionObserver(entries => entries.forEach(en => {
-      if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+      if (en.isIntersecting) { en.target.setAttribute('data-shown', ''); io.unobserve(en.target); } // an attribute, not a class: React re-renders className and would wipe it
     }), { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
     els.forEach(e => io.observe(e));
 
@@ -110,10 +110,7 @@ export default function Landing({ theme, onToggleTheme, bot, meet }) {
             <p className="hero-note hero-in" style={{ '--i': 3 }}>Free to use. No sign-ups. Learn at your own pace.</p>
           </div>
           <div className="hero-art hero-in" style={{ '--i': 1 }}>
-            <picture>
-              <source media="(prefers-reduced-motion: reduce)" srcSet="/brand/emobots-battle-still.webp" />
-              <img src="/brand/emobots-battle.gif" width="384" height="261" fetchpriority="high" alt="The four EmoBots in Blue, Red, Yellow and Green, ready for action" />
-            </picture>
+            <img src="/brand/emobots-hero.webp" width="1536" height="1024" fetchpriority="high" alt="The four EmoBots in Blue, Red, Yellow and Green, ready to help" />
           </div>
         </section>
       </div>
