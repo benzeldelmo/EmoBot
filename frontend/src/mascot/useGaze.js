@@ -21,11 +21,12 @@ function onUp(e) {
   if (e.pointerType !== 'mouse') touchTimer = setTimeout(() => { pointer = null; schedule(); }, 1200);
 }
 
-function subscribe(fn) {
+export function subscribePointer(fn) {
   if (!subscribers.size) {
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerdown', onMove, { passive: true });
     window.addEventListener('pointerup', onUp, { passive: true });
+    window.addEventListener('pointercancel', onUp, { passive: true }); // a touch that becomes a scroll ends here
   }
   subscribers.add(fn);
   fn(pointer);
@@ -35,6 +36,7 @@ function subscribe(fn) {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       cancelAnimationFrame(frame);
       frame = 0;
       clearTimeout(touchTimer);
@@ -47,7 +49,7 @@ export function useGaze(enabled = true) {
   const [p, setP] = useState(null);
   useEffect(() => {
     if (!enabled || prefersReducedMotion()) { setP(null); return undefined; }
-    return subscribe(setP);
+    return subscribePointer(setP);
   }, [enabled]);
   return p;
 }
