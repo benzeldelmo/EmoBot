@@ -519,6 +519,17 @@ p { margin: 0; line-height: 1.55; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+/* ---------- dev mascot gallery (#mascots) ---------- */
+.gallery { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+.gallery h1 { font-size: 28px; margin-bottom: 8px; }
+.gallery h2 { font-size: 16px; margin: 18px 0 8px; }
+.gallery-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.gallery-buttons button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.gallery-buttons button.on { background: var(--accent-soft); border-color: var(--accent-line); }
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 20px; }
+.gallery-grid figure { margin: 0; display: grid; place-items: center; gap: 6px; padding: 16px 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); min-height: 200px; }
+.gallery-grid figcaption { font-size: 12px; color: var(--muted); }
+
 /* ---------- PDF export (print) ---------- */
 @media print {
   @page { margin: 14mm; }

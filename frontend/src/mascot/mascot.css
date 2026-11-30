@@ -1,0 +1,83 @@
+/* EmoBot mascot motion. Everything here is switched off by the global prefers-reduced-motion rule in styles.css. */
+.mascot { display: block; overflow: visible; pointer-events: none; flex: none; -webkit-tap-highlight-color: transparent; }
+.mascot.m-interactive { pointer-events: auto; cursor: pointer; }
+.mascot * { transform-box: fill-box; }
+
+/* idle: slow float with a breathing shadow */
+.m-float { animation: m-float 3.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.m-shadow { animation: m-shadow 3.4s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes m-float { 50% { transform: translateY(-4px) scale(1.01, .995); } }
+@keyframes m-shadow { 50% { transform: scaleX(.9); opacity: .75; } }
+
+/* head leans toward the pointer and the expression's tilt */
+.m-head { transform: rotate(var(--m-tilt, 0deg)); transform-origin: 50% 70%; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+
+/* face: blink squashes the eyes; a new expression fades in without moving its anchor */
+.m-eyes > * { transform-origin: center; transition: transform .08s ease; }
+.is-blink .m-eyes > * { transform: scaleY(.12); }
+.m-face { animation: m-face-in .2s ease both; }
+@keyframes m-face-in { from { opacity: .2; transform: scale(.96); } }
+.m-talk { transform-origin: center; animation: m-talk .32s ease-in-out infinite; }
+@keyframes m-talk { 50% { transform: scaleY(.35); } }
+
+/* effects */
+.m-fx { animation: m-fx-in .3s cubic-bezier(.2,.8,.2,1) both; transform-origin: center; }
+@keyframes m-fx-in { from { opacity: 0; transform: translateY(6px) scale(.7); } }
+.m-zzz text { animation: m-zzz 2.4s ease-in-out infinite; }
+.m-zzz text:nth-child(2) { animation-delay: .6s; }
+@keyframes m-zzz { 50% { transform: translate(3px, -4px); opacity: .55; } }
+.m-dots circle { animation: m-dot 1s ease-in-out infinite; }
+.m-dots circle:nth-child(2) { animation-delay: .15s; }
+.m-dots circle:nth-child(3) { animation-delay: .3s; }
+@keyframes m-dot { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+.m-sparkle path { animation: m-twinkle 1.1s ease-in-out infinite; transform-origin: center; }
+.m-sparkle path:nth-child(2) { animation-delay: .4s; }
+@keyframes m-twinkle { 50% { transform: scale(.6) rotate(20deg); } }
+.m-sweat { animation: m-fx-in .3s ease both, m-sweat 1.6s ease-in infinite .3s; }
+@keyframes m-sweat { 70% { transform: translateY(6px); opacity: 1; } 100% { transform: translateY(10px); opacity: 0; } }
+
+/* arms are hidden at rest and appear for poses */
+.m-arm { opacity: 0; transform-origin: 50% 10%; transition: opacity .15s, transform .25s cubic-bezier(.2,.8,.2,1); }
+.arms-wave .m-arm-r, .arms-up .m-arm, .arms-present .m-arm-r,
+.arms-point-left .m-arm-l, .arms-point-right .m-arm-r, .arms-point-up .m-arm-r, .arms-point-down .m-arm-r { opacity: 1; }
+.arms-up .m-arm-l { transform: rotate(150deg); }
+.arms-up .m-arm-r { transform: rotate(-150deg); }
+.arms-wave .m-arm-r { animation: m-wave .4s ease-in-out infinite alternate; }
+@keyframes m-wave { from { transform: rotate(-150deg); } to { transform: rotate(-110deg); } }
+.arms-point-left .m-arm-l { transform: rotate(90deg); }
+.arms-point-right .m-arm-r { transform: rotate(-90deg); }
+.arms-point-up .m-arm-r { transform: rotate(-170deg); }
+.arms-point-down .m-arm-r { transform: rotate(-20deg); }
+.arms-present .m-arm-r { transform: rotate(-60deg); }
+
+/* actions: squash and stretch on every landing */
+.act-jump .m-bot { animation: m-jump .7s cubic-bezier(.3,.7,.3,1) both; transform-origin: 50% 100%; }
+@keyframes m-jump {
+  15% { transform: scale(1.12, .86); }
+  45% { transform: translateY(-26px) scale(.94, 1.08); }
+  75% { transform: scale(1.1, .9); }
+  100% { transform: none; }
+}
+.act-bounce .m-bot { animation: m-bounce .6s cubic-bezier(.3,.7,.3,1) both; transform-origin: 50% 100%; }
+@keyframes m-bounce { 20% { transform: scale(1.08, .92); } 50% { transform: translateY(-10px) scale(.97, 1.04); } 80% { transform: scale(1.04, .96); } }
+.act-celebrate .m-bot { animation: m-jump .75s cubic-bezier(.3,.7,.3,1) 2 both; transform-origin: 50% 100%; }
+.act-walk .m-bot { animation: m-sway .4s ease-in-out 4 alternate; transform-origin: 50% 100%; }
+.act-walk .m-foot-l { animation: m-step .4s ease-in-out 4 alternate; }
+.act-walk .m-foot-r { animation: m-step .4s ease-in-out 4 alternate-reverse; }
+@keyframes m-sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes m-step { to { transform: translateY(-6px); } }
+.act-peek .m-bot { animation: m-peek 1.8s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes m-peek { 0% { transform: translateX(70%) rotate(-12deg); } 25%, 70% { transform: translateX(18%) rotate(-12deg); } 100% { transform: translateX(70%) rotate(-12deg); } }
+.act-sit .m-bot { animation: m-sit 1.5s ease both; transform-origin: 50% 100%; }
+@keyframes m-sit { 20%, 80% { transform: translateY(10px) scale(1.04, .94); } }
+.act-sleep .m-bot { animation: m-sleep 2s ease-in-out both; transform-origin: 50% 100%; }
+@keyframes m-sleep { 50% { transform: rotate(4deg) scale(1.01, .98); } }
+.act-wake .m-bot { animation: m-wake .9s cubic-bezier(.3,.7,.3,1) both; transform-origin: 50% 100%; }
+@keyframes m-wake { 30% { transform: scale(.96, 1.1); } 60% { transform: scale(1.04, .97); } }
+.act-present .m-bot { animation: m-lean 1.6s ease both; transform-origin: 50% 100%; }
+.act-point-left .m-bot, .act-point-right .m-bot { animation: m-lean 1.4s ease both; transform-origin: 50% 100%; }
+.act-point-left .m-bot { --lean: -4deg; }
+@keyframes m-lean { 20%, 80% { transform: rotate(var(--lean, 4deg)); } }
+
+/* sleeping robots stop floating */
+.mood-sleepy .m-float { animation-duration: 6s; }

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Landing from './Landing.jsx';
 import Simulator from './Simulator.jsx';
+import Gallery from './mascot/Gallery.jsx';
 import { applyTheme, initialTheme, sfx } from './prefs.js';
 
 // Hash routing: #app opens the simulator; any other hash (#features, #faq...) stays on the landing page.
@@ -46,6 +47,9 @@ export default function App() {
     document.addEventListener('click', onClick);
     return () => document.removeEventListener('click', onClick);
   }, []);
+
+  // Dev-only mascot test page.
+  if (import.meta.env.DEV && window.location.hash === '#mascots') return <Gallery />;
 
   return (
     <>

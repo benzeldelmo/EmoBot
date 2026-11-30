@@ -1,0 +1,48 @@
+import React, { useState } from 'react';
+import Mascot from './Mascot.jsx';
+import { COLORS, VARIANTS, EXPRESSIONS, ACTIONS } from './model.js';
+
+// Dev-only test page (#mascots): every colour, variant, expression and action.
+export default function Gallery() {
+  const q = new URLSearchParams(window.location.search); // ?mood=happy&action=wave for screenshots
+  const [mood, setMood] = useState(q.get('mood') || 'neutral');
+  const [action, setAction] = useState(q.get('action'));
+  const [seq, setSeq] = useState(0);
+  const play = a => { setAction(a); setSeq(s => s + 1); };
+
+  return (
+    <main className="gallery">
+      <h1>EmoBot mascot gallery</h1>
+      <p>Dev only. Mood: <b>{mood}</b> · Action: <b>{action ?? 'none'}</b>. Turn on reduced motion to check nothing moves on its own.</p>
+      <section>
+        <h2>Expressions</h2>
+        <div className="gallery-buttons">
+          {Object.keys(EXPRESSIONS).map(m => <button key={m} className={m === mood ? 'on' : ''} onClick={() => setMood(m)}>{m}</button>)}
+        </div>
+        <h2>Actions</h2>
+        <div className="gallery-buttons">
+          {Object.keys(ACTIONS).map(a => <button key={a} onClick={() => play(a)}>{a}</button>)}
+          <button onClick={() => setAction(null)}>clear</button>
+        </div>
+      </section>
+      <h2>Every expression</h2>
+      <div className="gallery-grid">
+        {Object.keys(EXPRESSIONS).map((m, i) => (
+          <figure key={m}>
+            <Mascot color={Object.keys(COLORS)[i % 4]} variant="full" mood={m} track={false} size={110} />
+            <figcaption>{m}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <h2>Colours × variants</h2>
+      <div className="gallery-grid">
+        {Object.keys(COLORS).map(color => VARIANTS.map(variant => (
+          <figure key={`${color}-${variant}`}>
+            <Mascot color={color} variant={variant} mood={mood} action={action} seq={seq} size={variant === 'icon' ? 48 : variant === 'compact' ? 64 : 140} onClick={() => play('bounce')} />
+            <figcaption>{color} · {variant}</figcaption>
+          </figure>
+        )))}
+      </div>
+    </main>
+  );
+}
