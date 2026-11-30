@@ -38,6 +38,7 @@
   --err-soft: #FCE8E6;
   --ok: #146C2E;
   --ok-soft: #E6F4EA;
+  --smoke: #FFFFFF;
   --radius: 20px;
   --shadow: 0 1px 2px rgba(60,64,67,.12), 0 1px 3px 1px rgba(60,64,67,.06);
   --ease: cubic-bezier(.2,.8,.2,1);
@@ -80,6 +81,7 @@
   --err-soft: #3A1D1B;
   --ok: #6DD58C;
   --ok-soft: #17331F;
+  --smoke: #3C4043;
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 2px 6px 2px rgba(0,0,0,.15);
   color-scheme: dark;
 }
@@ -444,18 +446,29 @@ p { margin: 0; line-height: 1.55; }
 .chat-head .status-live { color: var(--accent-ink); }
 .chat-note { padding: 0 12px 10px; font-size: 11px; line-height: 1.4; color: var(--muted); }
 
-/* ---------- boot transition: landing → simulator ---------- */
-.boot { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center; animation: bootIn .35s var(--ease) both; }
-.boot.out { animation: bootOut .45s var(--ease) both; }
-.boot { background: var(--surface); }
-.boot .mascot { animation: bootBot 1.1s var(--ease) both; }
-.boot p { font-size: 18px; font-weight: 600; color: var(--ink); }
-.boot-bar { width: 180px; height: 6px; border-radius: 3px; background: var(--accent-soft); overflow: hidden; }
-.boot-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transform-origin: left; animation: bootFill 1.1s cubic-bezier(.6,.1,.2,1) both; }
+/* ---------- launch transition: EmoBots fly up through rising smoke ---------- */
+.launch { position: fixed; inset: 0; z-index: 100; pointer-events: all; overflow: hidden; }
+.launch-bots { position: absolute; inset: 0; z-index: 2; }
+.launch-bot { position: absolute; left: var(--x); bottom: 18%; transform: translateX(-50%); animation: launch-fly 1.1s cubic-bezier(.55,0,.8,.2) both; animation-delay: calc(var(--i) * 70ms); }
+@keyframes launch-fly {
+  0% { transform: translate(-50%, 40vh); opacity: 0; }
+  18% { transform: translate(-50%, 0) scale(1.08, .9); opacity: 1; }
+  30% { transform: translate(-50%, 6px) scale(1.1, .86); }
+  100% { transform: translate(-50%, -130vh) rotate(-8deg) scale(.9, 1.12); }
+}
+.launch-smoke { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; overflow: visible; }
+.puff { fill: var(--smoke); filter: drop-shadow(0 -10px 24px rgba(60,64,67,.16)); transform-box: fill-box; transform-origin: center; animation: smoke-rise 1.7s cubic-bezier(.3,.6,.4,1) both; }
+@keyframes smoke-rise {
+  0% { transform: translateY(45vh) scale(.35); opacity: 0; }
+  25% { opacity: 1; }
+  62% { transform: translateY(-48vh) scale(1.35); opacity: 1; }
+  100% { transform: translateY(-120vh) scale(1.7); opacity: 0; }
+}
+.launch-veil { position: absolute; inset: 0; z-index: 1; background: var(--smoke); animation: smoke-veil 1.7s ease both; }
+@keyframes smoke-veil { 0%, 45% { opacity: 0; } 58%, 68% { opacity: 1; } 100% { opacity: 0; } }
+.launch-fade { background: var(--surface); opacity: 0; animation: launch-fade .2s ease both; }
 @keyframes bootIn { from { opacity: 0; } }
-@keyframes bootOut { to { opacity: 0; transform: scale(1.04); } }
-@keyframes bootBot { from { transform: translateY(16px) scale(.85); opacity: 0; } 60% { transform: translateY(-6px) scale(1.03); opacity: 1; } }
-@keyframes bootFill { from { transform: scaleX(0); } }
+@keyframes launch-fade { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 
 /* ---------- welcome screen ---------- */
 .welcome-scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(19,19,20,.45); backdrop-filter: blur(6px); animation: bootIn .3s var(--ease) both; }
@@ -589,7 +602,7 @@ p { margin: 0; line-height: 1.55; }
   @page { margin: 14mm; }
   :root, :root[data-theme="dark"] { --bg: #fff; --surface: #fff; --line: #DADCE0; --ink: #1F1F1F; --muted: #5F6368; --accent-ink: #0B57D0; --accent-tint: #EEF3FD; --grid-line: rgba(31,31,31,.06); --hatch-a: #F1F3F4; --hatch-b: #E8EAED; color-scheme: light; }
   :root, body { background: #fff; }
-  .welcome-scrim, .boot { display: none !important; }
+  .welcome-scrim, .launch { display: none !important; }
   .sim, .sim-body, .sim-main { height: auto; display: block; overflow: visible; padding: 0; }
   .sim-bar, .chat, .scrim, .no-print, .mascot, .cameo, .snackbar, .bot-menu, .res-bot { display: none !important; }
   .res-details > summary::after { display: none; }

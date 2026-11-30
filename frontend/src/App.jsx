@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import Landing from './Landing.jsx';
 import Simulator from './Simulator.jsx';
 import Gallery from './mascot/Gallery.jsx';
-import Mascot from './mascot/Mascot.jsx';
+import LaunchTransition from './mascot/LaunchTransition.jsx';
+import { launchTimeline, canLaunch } from './mascot/launch.js';
 import { applyTheme, initialTheme, initialBot, saveBot, sfx } from './prefs.js';
 import { MascotProvider } from './mascot/MascotProvider.jsx';
 
@@ -12,7 +13,8 @@ const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').ma
 
 export default function App() {
   const [app, setApp] = useState(isApp);
-  const [boot, setBoot] = useState(null); // null | 'in' | 'out'
+  const [launching, setLaunching] = useState(false);
+  const phase = useRef('idle');
   const [theme, setTheme] = useState(initialTheme);
   const [bot, setBotState] = useState(initialBot);
   const setBot = b => { saveBot(b); setBotState(b); };
@@ -27,12 +29,15 @@ export default function App() {
     const onHash = () => {
       const next = isApp();
       if (next === appRef.current) return;
-      if (next && !reduced()) {
-        // Landing → simulator: boot screen, swap underneath, then fade out.
+      if (next) {
+        // Landing → simulator: the EmoBots fly off through rising smoke; the page swaps behind the smoke.
+        if (!canLaunch(phase.current)) return;
+        phase.current = 'running';
+        const { swapAt, endAt } = launchTimeline(reduced());
         sfx.whoosh();
-        setBoot('in');
-        timers.push(setTimeout(() => { setApp(true); window.scrollTo(0, 0); setBoot('out'); }, 1200));
-        timers.push(setTimeout(() => setBoot(null), 1650));
+        setLaunching(true);
+        timers.push(setTimeout(() => { setApp(isApp()); window.scrollTo(0, 0); }, swapAt)); // follows Back pressed mid-launch
+        timers.push(setTimeout(() => { setLaunching(false); phase.current = 'idle'; }, endAt));
       } else {
         setApp(next);
         window.scrollTo(0, 0);
@@ -58,13 +63,7 @@ export default function App() {
   return (
     <MascotProvider>
       {app ? <Simulator theme={theme} onToggleTheme={toggleTheme} bot={bot} onBot={setBot} /> : <Landing theme={theme} onToggleTheme={toggleTheme} bot={bot} />}
-      {boot && (
-        <div className={`boot ${boot}`} role="status" aria-live="polite">
-          <Mascot color={bot} size={140} mood="excited" action="walk" track={false} />
-          <p>Starting EmoBot…</p>
-          <div className="boot-bar" aria-hidden="true"><i /></div>
-        </div>
-      )}
+      {launching && <LaunchTransition bot={bot} reduced={reduced()} />}
     </MascotProvider>
   );
 }
