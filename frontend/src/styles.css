@@ -526,6 +526,7 @@ p { margin: 0; line-height: 1.55; }
 .gallery-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .gallery-buttons button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
 .gallery-buttons button.on { background: var(--accent-soft); border-color: var(--accent-line); }
+.gallery-live { display: flex; gap: 20px; align-items: center; margin-top: 20px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 20px; }
 .gallery-grid figure { margin: 0; display: grid; place-items: center; gap: 6px; padding: 16px 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); min-height: 200px; }
 .gallery-grid figcaption { font-size: 12px; color: var(--muted); }

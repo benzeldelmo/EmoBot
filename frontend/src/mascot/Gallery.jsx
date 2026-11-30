@@ -1,6 +1,23 @@
 import React, { useState } from 'react';
 import Mascot from './Mascot.jsx';
 import { COLORS, VARIANTS, EXPRESSIONS, ACTIONS } from './model.js';
+import { MascotProvider, useMascot } from './MascotProvider.jsx';
+
+const EVENTS = ['algorithm-picked', 'process-added', 'process-removed', 'process-limit', 'invalid-input', 'input-valid', 'run-start', 'run-done', 'run-error', 'idle-gap-seen', 'compare-shown', 'chat-sent', 'chat-typing', 'chat-done', 'chat-failed', 'chat-unclear', 'poke', 'double-poke', 'hover'];
+
+function LiveBot() {
+  const { mood, action, seq, emit } = useMascot();
+  return (
+    <section className="gallery-live">
+      <Mascot color="blue" mood={mood} action={action} seq={seq} size={160} onClick={() => emit({ type: 'poke' })} onDoubleClick={() => emit({ type: 'double-poke' })} />
+      <div>
+        <h2>Live controller</h2>
+        <p>Mood: <b>{mood}</b> · Action: <b>{action ?? 'none'}</b> · falls asleep after 60 s idle.</p>
+        <div className="gallery-buttons">{EVENTS.map(e => <button key={e} onClick={() => emit({ type: e })}>{e}</button>)}</div>
+      </div>
+    </section>
+  );
+}
 
 // Dev-only test page (#mascots): every colour, variant, expression and action.
 export default function Gallery() {
@@ -25,6 +42,7 @@ export default function Gallery() {
           <button onClick={() => setAction(null)}>clear</button>
         </div>
       </section>
+      <MascotProvider><LiveBot /></MascotProvider>
       <h2>Every expression</h2>
       <div className="gallery-grid">
         {Object.keys(EXPRESSIONS).map((m, i) => (
