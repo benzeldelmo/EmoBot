@@ -60,7 +60,7 @@ function Fx({ kind }) {
  */
 export default function Mascot({
   color = 'blue', variant = 'full', mood = 'neutral', action = null, seq = 0,
-  track = true, size = 120, className = '', onClick, onDoubleClick, onPointerEnter, style,
+  track = true, lookAt = null, size = 120, className = '', onClick, onDoubleClick, onPointerEnter, onPointerDown, style,
 }) {
   const svg = useRef(null);
   const reduced = useRef(false);
@@ -69,7 +69,15 @@ export default function Mascot({
   const [blink, setBlink] = useState(false);
   const c = COLORS[color] ?? COLORS.blue;
   const expr = EXPRESSIONS[mood] ?? EXPRESSIONS.neutral;
-  const act = action && ACTIONS[action] ? action : null;
+  // An action plays once for its duration, then the robot returns to idle (arms down) until seq or action changes.
+  const [done, setDone] = useState(null);
+  const playKey = action && ACTIONS[action] ? `${action}-${seq}` : null;
+  useEffect(() => {
+    if (!playKey) return undefined;
+    const t = setTimeout(() => setDone(playKey), ACTIONS[action].ms);
+    return () => clearTimeout(t);
+  }, [playKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const act = playKey && done !== playKey ? action : null;
   const arms = act ? ACTIONS[act].arms : null;
   const isIcon = variant === 'icon';
   const showFeet = variant === 'full' || variant === 'compact';
@@ -79,13 +87,15 @@ export default function Mascot({
   // Eyes and head lean toward the pointer. Viewport → SVG units via the element's box.
   useEffect(() => {
     const el = svg.current;
+    // lookAt ('left' | 'right') overrides the pointer, e.g. two family bots looking at each other.
+    if (lookAt && !reduced.current) { const d = lookAt === 'left' ? -1 : 1; setGaze({ dx: d * MAX_TRAVEL, dy: 0, tilt: d * 5 }); return; }
     if (!el || !pointer) { setGaze({ dx: 0, dy: 0, tilt: 0 }); return; }
     const r = el.getBoundingClientRect();
     const eye = { x: r.left + r.width / 2, y: r.top + r.height * (variant === 'head' || isIcon ? 0.5 : 0.42) };
     const g = gazeTarget(eye, pointer, MAX_TRAVEL * (r.width / 200) || 1);
     const scale = 200 / (r.width || 200);
     setGaze({ dx: g.dx * scale, dy: g.dy * scale, tilt: headTilt(eye, pointer) });
-  }, [pointer, variant, isIcon]);
+  }, [pointer, variant, isIcon, lookAt]);
 
   // Natural blinking, one timer at a time; none under reduced motion or with closed-type eyes.
   useEffect(() => {
@@ -107,7 +117,7 @@ export default function Mascot({
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [expr.eyes, isIcon]);
 
-  const interactive = !!(onClick || onDoubleClick || onPointerEnter);
+  const interactive = !!(onClick || onDoubleClick || onPointerEnter || onPointerDown);
   const vars = { '--m-body': c.body, '--m-rim': c.rim, '--m-trim': c.trim, '--m-foot': c.foot, '--m-tilt': `${expr.tilt + gaze.tilt}deg`, ...style };
 
   return (
@@ -123,6 +133,7 @@ export default function Mascot({
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       onPointerEnter={onPointerEnter}
+      onPointerDown={onPointerDown}
     >
       {showFeet && <ellipse className="m-shadow" cx="100" cy="209" rx="50" ry="6" fill="rgba(32,33,36,.22)" />}
       <g className="m-bot" key={act ? `${act}-${seq}` : 'idle'}>

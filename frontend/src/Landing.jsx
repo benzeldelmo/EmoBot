@@ -1,6 +1,27 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, ChevronRight, FileDown } from 'lucide-react';
 import { SoundToggle, ThemeToggle } from './Controls.jsx';
+import Mascot from './mascot/Mascot.jsx';
+import Family from './mascot/Family.jsx';
+import { prefersReducedMotion } from './mascot/useGaze.js';
+
+// A small robot peeks in from the right edge of the closing banner once, when it scrolls into view.
+function Peek({ bot }) {
+  const ref = useRef(null);
+  const [seq, setSeq] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || prefersReducedMotion() || !('IntersectionObserver' in window)) return undefined;
+    const io = new IntersectionObserver(([en]) => { if (en.isIntersecting) { setSeq(1); io.disconnect(); } }, { threshold: 0.6 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <span ref={ref} className="peek" aria-hidden="true">
+      {seq > 0 && <Mascot color={bot} variant="compact" size={64} mood="curious" action="peek" seq={seq} />}
+    </span>
+  );
+}
 
 // Demo numbers: the default P1–P3 set, as computed by the engine (FCFS run + average WT per algorithm).
 const demoBlocks = [
@@ -67,13 +88,13 @@ function useScrollScenes() {
   }, []);
 }
 
-export default function Landing({ theme, onToggleTheme }) {
+export default function Landing({ theme, onToggleTheme, bot }) {
   useScrollScenes();
   return (
     <div className="landing">
       <header className="nav">
         <a className="brand" href="#">
-          <img src="/favicon.png" alt="" width="30" height="30" />
+          <Mascot variant="icon" color={bot} size={30} track={false} />
           <strong>EmoBot</strong>
         </a>
         <nav aria-label="Main">
@@ -97,7 +118,12 @@ export default function Landing({ theme, onToggleTheme }) {
         </div>
         <p className="tagline hero-in" style={{ '--i': 3 }}>“Ambot sa imo, EmoBot na ang bahala!”</p>
 
-        <div className="hero-shot hero-in" style={{ '--i': 4 }} aria-hidden="true">
+        <div className="hero-family hero-in" style={{ '--i': 4 }}>
+          <Family size={92} />
+          <p className="family-hint"><span className="hint-mouse">Move your cursor around us · drag Blue Bot</span><span className="hint-touch">Tap and drag Blue Bot</span></p>
+        </div>
+
+        <div className="hero-shot hero-in" style={{ '--i': 5 }} aria-hidden="true">
           <div className="win">
             <div className="win-bar"><i /><i /><i /><span>EmoBot · FCFS results</span></div>
             <div className="win-body">
@@ -114,13 +140,12 @@ export default function Landing({ theme, onToggleTheme }) {
                 <div className="mt mt-stat"><small>Average TAT</small><b>6.33</b></div>
                 <div className="mt mt-stat"><small>Average WT</small><b>3.33</b></div>
                 <div className="mt mt-chat">
-                  <img src="/bot/bot-head.webp" alt="" width="32" height="32" />
+                  <Mascot variant="head" color={bot} size={32} track={false} />
                   <p>P3 waited 6 units. It arrived last, so FCFS ran it last.</p>
                 </div>
               </div>
             </div>
           </div>
-          <img className="hero-bot" src="/bot/bot-full.webp" alt="" width="180" height="180" />
         </div>
       </section>
 
@@ -136,10 +161,10 @@ export default function Landing({ theme, onToggleTheme }) {
               <li><b>Priority</b>Preemptive or not</li>
             </ul>
           </article>
-          <article className="tile b-bot grid-bg" data-reveal style={{ '--d': 1 }}>
-            <img src="/bot/bot-head.webp" alt="" width="140" height="140" />
-            <h3>Meet EmoBot.</h3>
-            <p>Your guide on the side, with Gemini answers. Ask why your schedule looks the way it does.</p>
+          <article className="tile b-bot" data-reveal style={{ '--d': 1 }}>
+            <Mascot color={bot} size={120} mood="happy" />
+            <h3>Meet your EmoBot.</h3>
+            <p>Pick Blue, Red, Yellow or Green. It guides you, reacts to your runs, and answers with Gemini.</p>
           </article>
           <article className="tile b-metrics" data-reveal style={{ '--d': 0 }}>
             <p className="kicker-big">CT · TAT · WT · RT</p>
@@ -189,10 +214,11 @@ export default function Landing({ theme, onToggleTheme }) {
       </section>
 
       <section className="section">
-        <div className="closer grid-bg" data-reveal>
-          <img src="/bot/bot-head.webp" alt="" width="96" height="96" />
+        <div className="closer" data-reveal>
+          <Mascot variant="head" color={bot} size={88} mood="happy" />
+          <Peek bot={bot === 'green' ? 'yellow' : 'green'} />
           <h2>Ready when you are.</h2>
-          <a className="btn btn-light btn-pill" href="#app">Start simulating <ArrowRight size={18} /></a>
+          <a className="btn btn-primary btn-pill" href="#app">Start simulating <ArrowRight size={18} /></a>
         </div>
       </section>
 

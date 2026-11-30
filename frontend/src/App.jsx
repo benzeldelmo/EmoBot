@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Landing from './Landing.jsx';
 import Simulator from './Simulator.jsx';
 import Gallery from './mascot/Gallery.jsx';
+import Mascot from './mascot/Mascot.jsx';
 import { applyTheme, initialTheme, initialBot, saveBot, sfx } from './prefs.js';
 import { MascotProvider } from './mascot/MascotProvider.jsx';
 
@@ -58,8 +59,8 @@ export default function App() {
     <MascotProvider>
       {app ? <Simulator theme={theme} onToggleTheme={toggleTheme} bot={bot} onBot={setBot} /> : <Landing theme={theme} onToggleTheme={toggleTheme} bot={bot} />}
       {boot && (
-        <div className={`boot grid-bg ${boot}`} role="status" aria-live="polite">
-          <img src="/bot/bot-head.webp" alt="" width="150" height="150" />
+        <div className={`boot ${boot}`} role="status" aria-live="polite">
+          <Mascot color={bot} size={140} mood="excited" action="walk" track={false} />
           <p>Starting EmoBot…</p>
           <div className="boot-bar" aria-hidden="true"><i /></div>
         </div>
