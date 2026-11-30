@@ -5,6 +5,7 @@ import { sfx } from './prefs.js';
 import { SoundToggle, ThemeToggle } from './Controls.jsx';
 import BotPicker from './mascot/BotPicker.jsx';
 import BotMenu from './mascot/BotMenu.jsx';
+import { trapTab } from './focus.js';
 import Mascot from './mascot/Mascot.jsx';
 import { useMascot } from './mascot/MascotProvider.jsx';
 import Cameo from './mascot/Cameo.jsx';
@@ -71,21 +72,22 @@ function Typed({ text, onStart, onTick, onDone }) {
 
 function Welcome({ onClose, bot, onBot }) {
   const btn = useRef(null);
+  const box = useRef(null);
   useEffect(() => {
+    const before = document.activeElement; // give focus back here when the dialog closes
     btn.current?.focus();
-    const onKey = e => e.key === 'Escape' && onClose();
+    const onKey = e => { if (e.key === 'Escape') onClose(); else trapTab(e, box.current); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); before?.focus?.(); };
   }, [onClose]);
   return (
     <div className="welcome-scrim">
-      <div className="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <div ref={box} className="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
         <div className="welcome-body">
           <h2 id="welcome-title" className="drop" style={{ '--i': 1 }}>Pick your EmoBot</h2>
-          <p className="drop" style={{ '--i': 1 }}>Your study buddy for CPU scheduling. You can switch anytime from the top bar.</p>
+          <p className="drop" style={{ '--i': 1 }}>Your study buddy for CPU scheduling. Switch anytime from the top bar.</p>
           <div className="drop welcome-pick" style={{ '--i': 2 }}><BotPicker value={bot} onChange={onBot} /></div>
           <p className="welcome-tag drop" style={{ '--i': 2 }}>“Ambot sa imo, EmoBot na ang bahala!”</p>
-          <p className="drop" style={{ '--i': 3 }}>Your learning assistant for CPU scheduling. Here’s how we’ll do it:</p>
           <ol className="welcome-steps">
             <li className="drop" style={{ '--i': 4 }}><b>1</b>Pick an algorithm.</li>
             <li className="drop" style={{ '--i': 5 }}><b>2</b>Enter arrival and burst times (plus priority for Priority).</li>

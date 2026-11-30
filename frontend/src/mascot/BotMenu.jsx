@@ -27,7 +27,7 @@ export default function BotMenu({ value, onChange, mood = 'neutral', action = nu
   };
 
   return (
-    <div className="bot-menu" ref={wrap} onKeyDown={onKey}>
+    <div className="bot-menu" ref={wrap} onKeyDown={onKey} onBlur={e => { if (!wrap.current?.contains(e.relatedTarget)) setOpen(false); }}>
       <button
         type="button"
         className="bot-avatar-btn"
@@ -40,8 +40,9 @@ export default function BotMenu({ value, onChange, mood = 'neutral', action = nu
         <Mascot color={value} variant="head" size={34} mood={mood} action={action} seq={seq} />
       </button>
       {open && (
-        <div className="bot-menu-list" role="menu" aria-label="Choose your EmoBot">
-          <p className="bot-menu-title">Your EmoBot</p>
+        <div className="bot-menu-pop">
+          <p className="bot-menu-title" aria-hidden="true">Your EmoBot</p>
+          <div className="bot-menu-list" role="menu" aria-label="Choose your EmoBot">
           {BOTS.map((bot, i) => (
             <button
               key={bot}
@@ -53,9 +54,10 @@ export default function BotMenu({ value, onChange, mood = 'neutral', action = nu
               onClick={() => { onChange(bot); setOpen(false); }}
             >
               <Mascot color={bot} variant="head" size={32} track={false} mood={bot === value ? 'happy' : 'neutral'} />
-              <span><b>{BOT_INFO[bot].name}</b><small>{BOT_INFO[bot].role}</small></span>
+              <b>{BOT_INFO[bot].name}</b>
             </button>
           ))}
+          </div>
         </div>
       )}
     </div>
