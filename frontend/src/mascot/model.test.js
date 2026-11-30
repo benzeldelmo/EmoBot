@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COLORS, VARIANTS, EXPRESSIONS, ACTIONS, EYE_SHAPES, POSES, gazeTarget, headTilt, nextBlinkDelay } from './model.js';
+import * as model from './model.js';
+import { readFileSync } from 'node:fs';
+const { COLORS, VARIANTS, EXPRESSIONS, ACTIONS, EYE_SHAPES, gazeTarget, headTilt, nextBlinkDelay } = model;
 
 test('four colours, trim is the exact Google colour', () => {
   assert.deepEqual(Object.keys(COLORS).sort(), ['blue', 'green', 'red', 'yellow']);
@@ -63,15 +65,12 @@ test('v2 faces: wink and smirk, used by playful and determined', () => {
   assert.equal(EXPRESSIONS.determined.eyes, 'smirk');
 });
 
-test('arm poses', () => {
-  assert.deepEqual(POSES, ['rest', 'wave', 'cheer', 'point-left', 'point-right', 'point-up', 'point-down', 'hold', 'cross', 'fly']);
-});
 
-test('every action uses a known arm pose', () => {
-  for (const [name, a] of Object.entries(ACTIONS)) assert.ok(POSES.includes(a.arms), `${name}: ${a.arms}`);
-  assert.equal(ACTIONS.wave.arms, 'wave');
-  assert.equal(ACTIONS.bounce.arms, 'rest');
-  assert.equal(ACTIONS.celebrate.arms, 'cheer');
-  assert.equal(ACTIONS.present.arms, 'hold');
-  assert.equal(ACTIONS.fly.arms, 'fly');
+
+// Non-negotiable (owner): EmoBots have no arms.
+test('EmoBots have no arms', () => {
+  assert.equal(model.POSES, undefined);
+  for (const [name, a] of Object.entries(ACTIONS)) assert.equal(a.arms, undefined, name);
+  const src = readFileSync(new URL('./Mascot.jsx', import.meta.url), 'utf8') + readFileSync(new URL('./mascot.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /m-arm|pose-/);
 });

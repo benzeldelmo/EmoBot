@@ -18,7 +18,7 @@ export default function LaunchTransition({ bot, reduced }) {
       <div className="launch-bots" aria-hidden="true">
         {order.map((b, i) => (
           <span key={b} className="launch-bot" style={{ '--i': i, '--x': `${[50, 24, 76, 38][i]}%` }}>
-            <Mascot color={b} size={i === 0 ? 150 : 110} mood={i % 2 ? 'determined' : 'excited'} pose="fly" effect="trail" track={false} />
+            <Mascot color={b} size={i === 0 ? 150 : 110} mood={i % 2 ? 'determined' : 'excited'} effect="trail" track={false} />
           </span>
         ))}
       </div>

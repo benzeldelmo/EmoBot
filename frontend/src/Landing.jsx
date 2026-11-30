@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ArrowRight, ChevronDown, FileDown, Play, Scale, Sparkles } from 'lucide-react';
+import { ArrowRight, ChevronDown, FileDown, Play, Sparkles } from 'lucide-react';
 import { SoundToggle, ThemeToggle } from './Controls.jsx';
 import Mascot from './mascot/Mascot.jsx';
 import HeroCluster from './mascot/HeroCluster.jsx';
@@ -12,10 +12,11 @@ const demoBlocks = [
   { pid: 'P3', len: 1, color: '#137333', ink: '#FFFFFF' },
 ];
 
-const features = [
-  { icon: Play, title: 'Simulate four algorithms', text: 'FCFS, SJF, SRTF and Priority, with an exact Gantt chart.', tone: 'blue' },
-  { icon: Scale, title: 'Compare them side by side', text: 'Every metric per process, and which algorithm waits least.', tone: 'red' },
-  { icon: FileDown, title: 'Export a one-page PDF', text: 'The chart, table and comparison, ready for your report.', tone: 'green' },
+const demoWaits = [
+  { id: 'FCFS', wt: 3.33 },
+  { id: 'SJF', wt: 2.67 },
+  { id: 'SRTF', wt: 1.67 },
+  { id: 'Priority', wt: 3.33 },
 ];
 
 const steps = [
@@ -89,13 +90,47 @@ export default function Landing({ theme, onToggleTheme, bot, meet }) {
         </div>
       </section>
 
-      <section className="strip" aria-label="What you can do">
-        {features.map(({ icon: Icon, title, text, tone }) => (
-          <article key={title} className={`strip-item tone-${tone}`} data-reveal>
-            <span className="strip-icon"><Icon size={22} aria-hidden="true" /></span>
-            <div><h2>{title}</h2><p>{text}</p></div>
+      <section className="section" id="features" aria-labelledby="features-title">
+        <h2 id="features-title" data-reveal>Everything you need, in one place</h2>
+        <div className="bento">
+          <article className="tile b-algos" data-reveal style={{ '--d': 0 }}>
+            <h3>Four schedulers.<br /><span>One click apart.</span></h3>
+            <ul className="algo-big">
+              <li><b>FCFS</b>First come, first served</li>
+              <li><b>SJF</b>Shortest job first</li>
+              <li><b>SRTF</b>Shortest remaining time</li>
+              <li><b>Priority</b>Preemptive or not</li>
+            </ul>
           </article>
-        ))}
+          <article className="tile b-bot" data-reveal style={{ '--d': 1 }}>
+            <Mascot color={bot} size={120} mood="happy" />
+            <h3>Meet your EmoBot.</h3>
+            <p>Pick Blue, Red, Yellow or Green. It reacts to your runs and answers your questions.</p>
+          </article>
+          <article className="tile b-metrics" data-reveal style={{ '--d': 0 }}>
+            <p className="kicker-big">CT · TAT · WT · RT</p>
+            <h3>Every metric, per process.</h3>
+            <p>Plus the averages, with the formulas right under the table.</p>
+          </article>
+          <article className="tile b-compare" data-reveal style={{ '--d': 1 }}>
+            <h3>Compare all four.</h3>
+            <div className="bars" aria-label="Average waiting time by algorithm for the sample processes">
+              {demoWaits.map((d, i) => (
+                <div key={d.id} className="bar-row">
+                  <span>{d.id}</span>
+                  <i style={{ width: `${(d.wt / 3.33) * 100}%`, '--i': i }} className={d.id === 'SRTF' ? 'best' : ''} />
+                  <b>{d.wt}</b>
+                </div>
+              ))}
+            </div>
+            <p>Average waiting time on the same processes.</p>
+          </article>
+          <article className="tile b-pdf" data-reveal style={{ '--d': 2 }}>
+            <FileDown size={44} strokeWidth={1.6} />
+            <h3>One-page PDF.</h3>
+            <p>Export the Gantt chart, table and comparison for your report.</p>
+          </article>
+        </div>
       </section>
 
       <section className="section" id="demo" aria-labelledby="demo-title">
@@ -152,7 +187,7 @@ export default function Landing({ theme, onToggleTheme, bot, meet }) {
         <div className="closer" data-reveal>
           <div className="closer-bots" aria-hidden="true">
             {['red', 'blue', 'yellow', 'green'].map((b, i) => (
-              <Mascot key={b} color={b} size={i === 1 ? 120 : 92} pose={i === 1 ? 'wave' : 'cheer'} mood={i === 2 ? 'playful' : 'happy'} track={false} />
+              <Mascot key={b} color={b} size={i === 1 ? 120 : 92} mood={i === 2 ? 'playful' : 'happy'} track={false} />
             ))}
           </div>
           <div className="closer-copy">

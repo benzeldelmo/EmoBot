@@ -13,8 +13,6 @@ export const VARIANTS = ['full', 'head', 'compact', 'icon'];
 
 export const EYE_SHAPES = ['pill', 'arc-up', 'arc-down', 'half', 'wide', 'dot', 'closed', 'squint', 'wink', 'smirk'];
 
-// Arm poses. 'rest' = mittens down at the sides.
-export const POSES = ['rest', 'wave', 'cheer', 'point-left', 'point-right', 'point-up', 'point-down', 'hold', 'cross', 'fly'];
 
 // mouth: null | smile | open | o | flat | wavy | frown | small | talk
 // fx: null | zzz | sweat | sparkle | question | exclaim | dots | trail | dust | smoke
@@ -38,23 +36,22 @@ export const EXPRESSIONS = {
   determined: { eyes: 'smirk', mouth: 'flat', fx: null, tilt: -3 },
 };
 
-// arms: the arm pose (from POSES) shown while the action plays.
 export const ACTIONS = {
-  wave: { ms: 1200, arms: 'wave' },
-  walk: { ms: 1600, arms: 'rest' },
-  jump: { ms: 700, arms: 'cheer' },
-  bounce: { ms: 600, arms: 'rest' },
-  'point-left': { ms: 1400, arms: 'point-left' },
-  'point-right': { ms: 1400, arms: 'point-right' },
-  'point-up': { ms: 1400, arms: 'point-up' },
-  'point-down': { ms: 1400, arms: 'point-down' },
-  peek: { ms: 1800, arms: 'rest' },
-  sit: { ms: 1500, arms: 'rest' },
-  sleep: { ms: 2000, arms: 'rest' },
-  wake: { ms: 900, arms: 'cheer' },
-  present: { ms: 1600, arms: 'hold' },
-  celebrate: { ms: 1500, arms: 'cheer' },
-  fly: { ms: 1400, arms: 'fly' },
+  wave: { ms: 1200 },
+  walk: { ms: 1600 },
+  jump: { ms: 700 },
+  bounce: { ms: 600 },
+  'point-left': { ms: 1400 },
+  'point-right': { ms: 1400 },
+  'point-up': { ms: 1400 },
+  'point-down': { ms: 1400 },
+  peek: { ms: 1800 },
+  sit: { ms: 1500 },
+  sleep: { ms: 2000 },
+  wake: { ms: 900 },
+  present: { ms: 1600 },
+  celebrate: { ms: 1500 },
+  fly: { ms: 1400 },
 };
 
 // Pupil offset toward the pointer, clamped to maxTravel. No pointer (touch ended) = look straight ahead.

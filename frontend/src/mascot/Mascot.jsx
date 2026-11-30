@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { COLORS, EXPRESSIONS, ACTIONS, POSES, gazeTarget, headTilt, nextBlinkDelay } from './model.js';
+import { COLORS, EXPRESSIONS, ACTIONS, gazeTarget, headTilt, nextBlinkDelay } from './model.js';
 import { useGaze, prefersReducedMotion } from './useGaze.js';
 import './mascot.css';
 
@@ -68,7 +68,7 @@ function Fx({ kind }) {
  * seq: bump it to replay the same action (the controller does this for repeated events).
  */
 export default function Mascot({
-  color = 'blue', variant = 'full', mood = 'neutral', action = null, seq = 0, pose = null, effect = null,
+  color = 'blue', variant = 'full', mood = 'neutral', action = null, seq = 0, effect = null,
   track = true, lookAt = null, size = 120, className = '', onClick, onDoubleClick, onPointerEnter, onPointerDown, style,
 }) {
   const svg = useRef(null);
@@ -78,7 +78,7 @@ export default function Mascot({
   const [blink, setBlink] = useState(false);
   const c = COLORS[color] ?? COLORS.blue;
   const expr = EXPRESSIONS[mood] ?? EXPRESSIONS.neutral;
-  // An action plays once for its duration, then the robot returns to idle (arms down) until seq or action changes.
+  // An action plays once for its duration, then the robot returns to idle until seq or action changes.
   const [done, setDone] = useState(null);
   const playKey = action && ACTIONS[action] ? `${action}-${seq}` : null;
   useEffect(() => {
@@ -87,8 +87,6 @@ export default function Mascot({
     return () => clearTimeout(t);
   }, [playKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const act = playKey && done !== playKey ? action : null;
-  // Arms: the playing action's pose wins, then the static `pose` prop, else mittens at rest.
-  const arms = act ? ACTIONS[act].arms : POSES.includes(pose) ? pose : 'rest';
   const isIcon = variant === 'icon';
   const showFeet = variant === 'full' || variant === 'compact';
 
@@ -133,7 +131,7 @@ export default function Mascot({
   return (
     <svg
       ref={svg}
-      className={`mascot m-${variant} ${act ? `act-${act}` : ''} pose-${arms} mood-${mood} ${interactive ? 'm-interactive' : ''} ${className}`}
+      className={`mascot m-${variant} ${act ? `act-${act}` : ''} mood-${mood} ${interactive ? 'm-interactive' : ''} ${className}`}
       viewBox={VIEWBOX[variant] ?? VIEWBOX.full}
       width={size}
       height={size * (showFeet ? 1.1 : 1)}
@@ -182,12 +180,6 @@ export default function Mascot({
               {!isIcon && <Mouth shape={expr.mouth} />}
             </g>
           </g>
-          {showFeet && (
-            <g className="m-arms" fill="var(--m-body)" stroke={OUTLINE} strokeWidth="6">
-              <g className="m-arm m-arm-l"><rect x="26" y="110" width="18" height="34" rx="9" /><circle cx="35" cy="148" r="14" /></g>
-              <g className="m-arm m-arm-r"><rect x="156" y="110" width="18" height="34" rx="9" /><circle cx="165" cy="148" r="14" /></g>
-            </g>
-          )}
         </g>
       </g>
       {showFeet && effect && <Fx kind={effect} />}
