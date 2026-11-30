@@ -29,12 +29,6 @@ const faqs = [
   { q: 'It says it cannot reach the engine.', a: 'The calculations run in a small Python server. If you run EmoBot on your own computer, start it with python app.py in the backend folder, then try again.' },
 ];
 
-// The glow follows the pointer while it hovers a glow field (CSS does the rest).
-const trackGlow = e => {
-  const r = e.currentTarget.getBoundingClientRect();
-  e.currentTarget.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`);
-  e.currentTarget.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`);
-};
 
 // Sections slide in once as they scroll into view (skipped under reduced motion).
 function useReveal() {
@@ -98,7 +92,7 @@ export default function Landing({ theme, onToggleTheme, bot, meet }) {
         </div>
       </header>
 
-      <div className="glow-field hero-field" onPointerMove={trackGlow}>
+      <div className="glow-field hero-field">
         <section className="hero">
           <div className="hero-copy">
             <h1 className="hero-in" style={{ '--i': 0 }}>CPU scheduling doesn’t have to be <span>confusing</span>.</h1>
@@ -204,7 +198,7 @@ export default function Landing({ theme, onToggleTheme, bot, meet }) {
       </section>
 
       <section className="section">
-        <div className="closer glow-field" data-reveal onPointerMove={trackGlow}>
+        <div className="closer glow-field" data-reveal>
           <img className="closer-art" src="/brand/emobots-study.webp" width="1536" height="1024" loading="lazy" alt="The four EmoBots studying together with books, a laptop and a phone" />
           <div className="closer-copy">
             <h2>Ready to start?</h2>

@@ -53,7 +53,7 @@ export default function MeetStage({ bot, onBot }) {
         <div className="meet-stage">
           <button type="button" className="meet-arrow prev" aria-label="Previous EmoBot" onClick={() => shift(-1)}><ChevronLeft size={22} /></button>
           <span className={`meet-bot ${drag.dragging ? 'is-dragging' : ''}`} style={{ ...drag.style, touchAction: 'pan-y' }} {...drag.handlers}>
-            <Mascot color={color} size={200} mood={drag.dragging ? 'excited' : play.mood} action={play.action} seq={play.seq} onClick={onTap} />
+            <Mascot color={color} size={250} mood={drag.dragging ? 'excited' : play.mood} action={play.action} seq={play.seq} onClick={onTap} />
           </span>
           <button type="button" className="meet-arrow next" aria-label="Next EmoBot" onClick={() => shift(1)}><ChevronRight size={22} /></button>
           <div className="meet-dots" role="radiogroup" aria-label="Choose an EmoBot" onKeyDown={onDotKey}>
