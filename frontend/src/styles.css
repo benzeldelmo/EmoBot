@@ -121,11 +121,11 @@ p { margin: 0; line-height: 1.55; }
 .grid-bg p { color: rgba(255,255,255,.86); }
 
 /* ---------- shared parts ---------- */
-/* wordmark */
-.wordmark { display: block; width: auto; }
-.wm-emo { fill: var(--ink); }
-.wm-bot { fill: #004FE4; }
-:root[data-theme="dark"] .wm-bot { fill: #7BAAF7; }
+/* wordmark: "EmoBots" in the brand font */
+.wordmark { display: inline-flex; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+.wm-emo { color: var(--ink); }
+.wm-bot { color: #004FE4; }
+:root[data-theme="dark"] .wm-bot { color: #7BAAF7; }
 
 
 .brand { display: flex; align-items: center; gap: 9px; text-decoration: none; }
@@ -380,17 +380,43 @@ p { margin: 0; line-height: 1.55; }
 @keyframes bootIn { from { opacity: 0; } }
 @keyframes launch-fade { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 
-/* ---------- welcome screen ---------- */
-.welcome-scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(19,19,20,.45); backdrop-filter: blur(6px); animation: bootIn .3s var(--ease) both; }
-.welcome { width: min(640px, 100%); max-height: calc(100dvh - 32px); overflow: auto; background: var(--surface); border-radius: 28px; box-shadow: 0 24px 64px rgba(19,19,20,.3); animation: drop .5s var(--ease) both; }
-.welcome-body { padding: 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.welcome-body h2 { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
-.welcome-pick { width: 100%; margin: 6px 0; }
-.welcome-tag { font-style: italic; font-weight: 800; color: var(--accent-ink) !important; }
-.welcome-body p { color: var(--muted); }
-.welcome-steps { list-style: none; margin: 6px 0 12px; padding: 0; display: grid; gap: 8px; font-weight: 700; }
-.welcome-steps li { display: flex; align-items: center; gap: 10px; }
-.welcome-steps b { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-size: 13px; }
+/* ---------- welcome: pick your EmoBot ---------- */
+.welcome-scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(19,19,20,.5); backdrop-filter: blur(6px); animation: bootIn .3s var(--ease) both; }
+.welcome { position: relative; width: min(820px, 100%); max-height: calc(100dvh - 32px); overflow: auto; display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); background: var(--surface); border-radius: 28px; box-shadow: 0 24px 64px rgba(19,19,20,.3); animation: drop .45s var(--ease) both; }
+.welcome-close { position: absolute; top: 12px; right: 12px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; }
+.welcome-close:hover:not(:disabled) { background: var(--bg); color: var(--ink); }
+.welcome-preview { --tone: var(--g-blue-soft); display: grid; place-content: center; justify-items: center; gap: 10px; padding: 32px 16px; background: radial-gradient(70% 60% at 50% 62%, var(--tone), transparent 78%), var(--bg); border-radius: 28px 0 0 28px; transition: background-color .3s; }
+.welcome-preview.tone-red { --tone: var(--g-red-soft); }
+.welcome-preview.tone-yellow { --tone: var(--g-yellow-soft); }
+.welcome-preview.tone-green { --tone: var(--g-green-soft); }
+.welcome-name { font-size: var(--fs-18); font-weight: 600; color: var(--ink); }
+.welcome-body { display: flex; flex-direction: column; gap: 18px; padding: 32px 32px 28px; }
+.welcome-body header { padding-right: 36px; }
+.welcome-body h2 { font-size: var(--fs-28); font-weight: 700; letter-spacing: -0.02em; }
+.welcome-body header p { margin-top: 6px; color: var(--muted); }
+.pick-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pick-card { position: relative; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 40px 8px 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); font: inherit; font-size: var(--fs-16); font-weight: 500; text-align: left; cursor: pointer; transition: border-color .15s, background-color .15s, box-shadow .15s; }
+.pick-card:hover { background: var(--bg); }
+.pick-card:focus-visible { outline: 3px solid var(--accent-line); outline-offset: 2px; }
+.pick-card.on { border-color: var(--accent); background: var(--accent-tint); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+.pick-check { position: absolute; right: 12px; top: 50%; width: 20px; height: 20px; margin-top: -10px; border-radius: 50%; border: 2px solid var(--line); }
+.pick-card.on .pick-check { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 5px, transparent 6px); }
+.welcome-tag { font-style: italic; font-weight: 700; color: var(--accent-ink); }
+.welcome-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; font-size: var(--fs-14); color: var(--muted); }
+.welcome-steps li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--bg); }
+.welcome-steps b { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-size: var(--fs-12); }
+.welcome-actions { display: flex; justify-content: flex-end; margin-top: 4px; }
+@media (max-width: 640px) {
+  .welcome { grid-template-columns: minmax(0, 1fr); }
+  .welcome-preview { border-radius: 28px 28px 0 0; padding: 20px 16px 12px; }
+  .welcome-preview .mascot { width: 112px; height: 124px; }
+  .welcome-body { padding: 20px; gap: 14px; }
+  .welcome-body h2 { font-size: var(--fs-22); }
+  .welcome-actions .btn { width: 100%; }
+  .pick-card { flex-direction: column; justify-content: center; gap: 4px; min-height: 84px; padding: 10px 8px; text-align: center; font-size: var(--fs-14); }
+  .pick-check { top: 10px; right: 10px; margin-top: 0; width: 16px; height: 16px; }
+  .pick-card.on .pick-check { background: radial-gradient(circle, var(--accent) 0 4px, transparent 5px); }
+}
 
 /* ---------- responsive ---------- */
 @media (max-width: 1080px) {
@@ -408,8 +434,6 @@ p { margin: 0; line-height: 1.55; }
   .results { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "top" "gantt" "avg" "table" "cmp"; }
   .res-table { min-height: 260px; }
   .steps { display: none; }
-  .welcome-body { padding: 24px; }
-  .welcome-body .btn { width: 100%; }
 }
 @media (max-width: 480px) {
   .chat-toggle span { display: none; }
@@ -432,22 +456,7 @@ p { margin: 0; line-height: 1.55; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* ---------- choose your EmoBot ---------- */
-.bot-stage { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 18px 10px 10px; border-radius: 24px; background: radial-gradient(120% 90% at 50% 100%, var(--accent-tint), var(--bg) 70%); }
-.bot-option { display: grid; justify-items: center; gap: 4px; padding: 6px 4px 10px; border: 0; border-radius: 18px; background: none; color: var(--ink); font: inherit; cursor: pointer; transition: transform .25s var(--ease), background-color .15s; }
-.bot-option:hover { background: color-mix(in srgb, var(--surface) 60%, transparent); }
-.bot-option:focus-visible { outline: 3px solid var(--accent-line); outline-offset: 2px; }
-.bot-option.on { transform: translateY(-6px); }
-.bot-name { font-weight: 500; font-size: 14px; color: var(--muted); padding: 3px 10px; border-radius: 999px; }
-.bot-option.on .bot-name { color: #fff; background: var(--accent); font-weight: 600; }
-@media (max-width: 480px) {
-  .bot-stage { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px 6px 6px; row-gap: 2px; }
-  .bot-option svg { width: 64px; height: 70px; }
-  .welcome-body { gap: 8px; }
-  .welcome-body h2 { font-size: 24px; }
-  .welcome-steps { margin: 0 0 6px; gap: 6px; font-size: 14px; }
-}
-
+/* ---------- choose your EmoBot (top-bar menu) ---------- */
 .bot-menu { position: relative; }
 .bot-avatar-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); background: var(--surface); cursor: pointer; overflow: hidden; }
 .bot-avatar-btn:hover { background: var(--bg); }

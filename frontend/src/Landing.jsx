@@ -29,6 +29,13 @@ const faqs = [
   { q: 'It says it cannot reach the engine.', a: 'The calculations run in a small Python server. If you run EmoBot on your own computer, start it with python app.py in the backend folder, then try again.' },
 ];
 
+// The glow follows the pointer while it hovers a glow field (CSS does the rest).
+const trackGlow = e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`);
+  e.currentTarget.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`);
+};
+
 // Sections slide in once as they scroll into view (skipped under reduced motion).
 function useReveal() {
   useEffect(() => {
@@ -78,7 +85,7 @@ export default function Landing({ theme, onToggleTheme, bot, meet }) {
   return (
     <div className="landing">
       <header className="nav">
-        <a className="brand" href="#" aria-label="EmoBot home"><Wordmark height={30} /></a>
+        <a className="brand" href="#" aria-label="EmoBot home"><Wordmark size={28} /></a>
         <nav aria-label="Main">
           <a href="#app">Simulator</a>
           <a href="#how">How it works</a>
@@ -91,7 +98,7 @@ export default function Landing({ theme, onToggleTheme, bot, meet }) {
         </div>
       </header>
 
-      <div className="glow-field">
+      <div className="glow-field hero-field" onPointerMove={trackGlow}>
         <section className="hero">
           <div className="hero-copy">
             <h1 className="hero-in" style={{ '--i': 0 }}>CPU scheduling doesn’t have to be <span>confusing</span>.</h1>
@@ -103,7 +110,10 @@ export default function Landing({ theme, onToggleTheme, bot, meet }) {
             <p className="hero-note hero-in" style={{ '--i': 3 }}>Free to use. No sign-ups. Learn at your own pace.</p>
           </div>
           <div className="hero-art hero-in" style={{ '--i': 1 }}>
-            <img src="/brand/emobots-hero.webp" width="1536" height="1024" fetchpriority="high" alt="The four EmoBots in Blue, Red, Yellow and Green, ready to help" />
+            <picture>
+              <source media="(prefers-reduced-motion: reduce)" srcSet="/brand/emobots-battle-still.webp" />
+              <img src="/brand/emobots-battle.gif" width="384" height="261" fetchpriority="high" alt="The four EmoBots in Blue, Red, Yellow and Green, ready for action" />
+            </picture>
           </div>
         </section>
       </div>
@@ -198,15 +208,11 @@ export default function Landing({ theme, onToggleTheme, bot, meet }) {
       </section>
 
       <section className="section">
-        <div className="closer glow-field" data-reveal>
-          <div className="closer-bots" aria-hidden="true">
-            {['red', 'blue', 'yellow', 'green'].map((b, i) => (
-              <Mascot key={b} color={b} size={i === 1 ? 120 : 92} mood={i === 2 ? 'playful' : 'happy'} track={false} />
-            ))}
-          </div>
+        <div className="closer glow-field" data-reveal onPointerMove={trackGlow}>
+          <img className="closer-art" src="/brand/emobots-study.webp" width="1536" height="1024" loading="lazy" alt="The four EmoBots studying together with books, a laptop and a phone" />
           <div className="closer-copy">
             <h2>Ready to start?</h2>
-            <p>Simulate, compare and understand CPU scheduling with EmoBot.</p>
+            <p>Simulate, compare and understand CPU scheduling with the EmoBots.</p>
             <a className="btn btn-primary btn-pill btn-lg" href="#app">Start Simulating <ArrowRight size={18} aria-hidden="true" /></a>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import Mascot from './Mascot.jsx';
 import { BOTS } from '../prefs.js';
 
@@ -9,23 +9,20 @@ export const BOT_INFO = {
   green: { name: 'Green Bot' },
 };
 
-// The four EmoBots on one stage. Pick one: it waves and steps forward, the others turn to look at it.
+// Selectable cards (one radio group). Arrow keys move the choice; Tab enters on the chosen card.
 export default function BotPicker({ value, onChange }) {
-  const [wave, setWave] = useState(0);
   const refs = useRef({});
-  const choose = bot => { onChange(bot); setWave(w => w + 1); };
-  const picked = BOTS.indexOf(value);
   const onKey = e => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!step) return;
     e.preventDefault();
-    const next = BOTS[(picked + step + BOTS.length) % BOTS.length];
-    choose(next);
+    const next = BOTS[(BOTS.indexOf(value) + step + BOTS.length) % BOTS.length];
+    onChange(next);
     refs.current[next]?.focus();
   };
   return (
-    <div className="bot-stage" role="radiogroup" aria-label="Choose your EmoBot" onKeyDown={onKey}>
-      {BOTS.map((bot, i) => {
+    <div className="pick-cards" role="radiogroup" aria-label="Choose your EmoBot" onKeyDown={onKey}>
+      {BOTS.map(bot => {
         const on = bot === value;
         return (
           <button
@@ -35,18 +32,12 @@ export default function BotPicker({ value, onChange }) {
             role="radio"
             aria-checked={on}
             tabIndex={on ? 0 : -1}
-            className={`bot-option ${on ? 'on' : ''}`}
-            onClick={() => choose(bot)}
+            className={`pick-card tone-${bot} ${on ? 'on' : ''}`}
+            onClick={() => onChange(bot)}
           >
-            <Mascot
-              color={bot}
-              size={92}
-              mood={on ? 'happy' : 'neutral'}
-              action={on && wave ? 'wave' : null}
-              seq={wave}
-              lookAt={on ? null : i < picked ? 'right' : 'left'}
-            />
-            <span className="bot-name">{BOT_INFO[bot].name}</span>
+            <Mascot color={bot} variant="head" size={40} track={false} mood={on ? 'happy' : 'neutral'} />
+            <span>{BOT_INFO[bot].name}</span>
+            <i className="pick-check" aria-hidden="true" />
           </button>
         );
       })}

@@ -17,24 +17,40 @@
 .btn-outline { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px #747775; }
 .btn-outline:hover { background: var(--accent-tint); }
 
-/* glowing four-colour grid: the brand's accent behind the hero and the closer */
-.glow-field { position: relative; isolation: isolate; }
+/* glowing four-colour grid: uneven colour glows under faint grid lines. Hovering brightens them and a
+   soft light follows the pointer (--mx/--my set in Landing.jsx). */
+.glow-field { position: relative; isolation: isolate; --mx: 70%; --my: 30%; }
 .glow-field::before {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(38% 46% at 12% 22%, color-mix(in srgb, var(--g-blue) 26%, transparent), transparent 70%),
-    radial-gradient(34% 42% at 88% 16%, color-mix(in srgb, var(--g-red) 20%, transparent), transparent 70%),
-    radial-gradient(34% 42% at 18% 92%, color-mix(in srgb, var(--g-yellow) 24%, transparent), transparent 70%),
-    radial-gradient(38% 46% at 86% 88%, color-mix(in srgb, var(--g-green) 22%, transparent), transparent 70%);
-  filter: blur(8px);
+    radial-gradient(260px circle at var(--mx) var(--my), color-mix(in srgb, var(--g-blue) 22%, transparent), transparent 70%),
+    radial-gradient(52% 58% at 4% 8%, color-mix(in srgb, var(--g-blue) 30%, transparent), transparent 72%),
+    radial-gradient(26% 30% at 94% 12%, color-mix(in srgb, var(--g-red) 22%, transparent), transparent 70%),
+    radial-gradient(20% 26% at 30% 96%, color-mix(in srgb, var(--g-yellow) 26%, transparent), transparent 70%),
+    radial-gradient(40% 44% at 82% 78%, color-mix(in srgb, var(--g-green) 18%, transparent), transparent 72%);
+  filter: blur(6px); opacity: .7; transition: opacity .6s var(--ease), transform .8s var(--ease);
 }
+.glow-field:hover::before { opacity: 1; transform: scale(1.03); }
 .glow-field::after {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 44px 44px;
-  -webkit-mask-image: radial-gradient(80% 75% at 50% 45%, #000 40%, transparent 100%);
-  mask-image: radial-gradient(80% 75% at 50% 45%, #000 40%, transparent 100%);
+  -webkit-mask-image: radial-gradient(85% 80% at 40% 35%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(85% 80% at 40% 35%, #000 35%, transparent 100%);
 }
+/* hero: fills the first screen, fades down into the page, with brighter accent grid lines near the top */
+.hero-field { min-height: calc(100svh - 64px); display: grid; align-items: center; }
+.hero-field::after {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--g-blue) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--g-blue) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 176px 176px, 176px 176px, 44px 44px, 44px 44px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 35%, transparent 92%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 35%, transparent 92%);
+}
+.hero-field > .hero { width: 100%; }
+.hero-field::before { -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%); mask-image: linear-gradient(to bottom, #000 55%, transparent 100%); }
 
 /* hero: copy left, the EmoBots picture right */
 .hero { max-width: 1200px; margin: 0 auto; padding: clamp(32px, 6vw, 80px) clamp(16px, 4vw, 32px) clamp(24px, 4vw, 48px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: clamp(16px, 3vw, 48px); }
@@ -44,7 +60,7 @@
 .hero-cta { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; }
 .hero-note { margin-top: 16px; font-size: var(--fs-14); color: var(--muted); }
 .hero-in { animation: drop .7s var(--ease) both; animation-delay: calc(var(--i) * 110ms); }
-.hero-art img { display: block; width: 100%; height: auto; filter: drop-shadow(0 24px 32px rgba(11,87,208,.18)); }
+.hero-art img { display: block; width: 100%; max-width: 480px; image-rendering: auto; height: auto; margin: 0 auto; filter: drop-shadow(0 24px 32px rgba(11,87,208,.18)); }
 
 /* sections */
 .section { max-width: 1200px; margin: 0 auto; padding: clamp(64px, 9vw, 112px) clamp(16px, 4vw, 32px) 0; scroll-margin-top: 64px; }
@@ -142,9 +158,8 @@
 .faq details p { padding: 0 22px 18px; color: var(--muted); max-width: 70ch; }
 
 /* closer: the whole family waving */
-.closer { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: clamp(16px, 4vw, 48px); padding: clamp(28px, 5vw, 48px) clamp(20px, 5vw, 56px); border-radius: 32px; background: var(--accent-tint); overflow: hidden; }
-.closer-bots { display: flex; align-items: flex-end; gap: 0; }
-.closer-bots .mascot + .mascot { margin-left: -14px; }
+.closer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(16px, 4vw, 48px); padding: clamp(28px, 5vw, 48px) clamp(20px, 5vw, 56px); border-radius: 32px; background: var(--accent-tint); overflow: hidden; }
+.closer-art { display: block; width: min(100%, 440px); height: auto; filter: drop-shadow(0 16px 24px rgba(11,87,208,.16)); }
 .closer h2 { font-size: var(--fs-40); font-weight: 700; }
 .closer p { margin: 8px 0 22px; font-size: var(--fs-18); color: var(--muted); }
 
@@ -175,6 +190,9 @@
   .mt-chat { display: none; }
 }
 @media (max-width: 600px) {
+  .hero-copy { text-align: center; }
+  .hero-sub { margin-left: auto; margin-right: auto; }
+  .hero-cta { justify-content: center; }
   .bento { grid-template-columns: minmax(0, 1fr); }
   .b-algos, .b-bot, .b-metrics, .b-compare, .b-pdf { grid-column: auto; }
   .landing .tile { padding: 24px; border-radius: 22px; }
@@ -183,7 +201,5 @@
   .algo-big { grid-template-columns: minmax(0, 1fr); }
   .nav-cta { display: none; }
   .hero-cta .btn { flex: 1 1 100%; justify-content: center; }
-  .closer-bots .mascot { width: 64px; height: 72px; }
-  .closer-bots .mascot:nth-child(2) { width: 84px; height: 94px; }
 }
 @media print { .landing { display: none; } }

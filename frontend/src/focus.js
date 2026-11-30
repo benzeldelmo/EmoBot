@@ -6,7 +6,7 @@ export function nextFocus(count, current, back) {
   return (current + (back ? -1 : 1) + count) % count;
 }
 
-const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'button:not([disabled]):not([tabindex="-1"]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 // Keep Tab / Shift+Tab inside `container` (call from a keydown handler).
 export function trapTab(e, container) {

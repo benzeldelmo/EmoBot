@@ -3,7 +3,7 @@ import { ArrowLeft, Check, FileDown, MessageCircle, Play, Plus, Send, Trash2, Tr
 import { API, algorithms, initialProcesses, colorOf, ticksFor, pidOf, problemsFor, compareText, answerFor, classifyReply, sentences, LIMITS, TIE_RULE } from './data.js';
 import { sfx } from './prefs.js';
 import { SoundToggle, ThemeToggle } from './Controls.jsx';
-import BotPicker from './mascot/BotPicker.jsx';
+import BotPicker, { BOT_INFO } from './mascot/BotPicker.jsx';
 import BotMenu from './mascot/BotMenu.jsx';
 import { trapTab } from './focus.js';
 import Mascot from './mascot/Mascot.jsx';
@@ -82,20 +82,31 @@ function Welcome({ onClose, bot, onBot }) {
   }, []);
   // Keys are handled on the dialog itself, so no window listener can be torn down between key events.
   const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } else trapTab(e, box.current); };
+  const [wave, setWave] = useState(0);
+  const choose = b => { onBot(b); setWave(w => w + 1); };
   return (
-    <div className="welcome-scrim">
-      <div ref={box} className="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title" onKeyDown={onKey}>
+    <div className="welcome-scrim" onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div ref={box} className="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title" aria-describedby="welcome-desc" onKeyDown={onKey}>
+        <button type="button" className="icon-btn welcome-close" aria-label="Close" onClick={onClose}><X size={20} /></button>
+        <div className={`welcome-preview tone-${bot}`}>
+          <Mascot color={bot} size={168} mood="happy" action={wave ? 'jump' : null} seq={wave} />
+          <p className="welcome-name">{BOT_INFO[bot].name}</p>
+        </div>
         <div className="welcome-body">
-          <h2 id="welcome-title" className="drop" style={{ '--i': 1 }}>Pick your EmoBot</h2>
-          <p className="drop" style={{ '--i': 1 }}>Your study buddy for CPU scheduling. Switch anytime from the top bar.</p>
-          <div className="drop welcome-pick" style={{ '--i': 2 }}><BotPicker value={bot} onChange={onBot} /></div>
-          <p className="welcome-tag drop" style={{ '--i': 2 }}>“Ambot sa imo, EmoBot na ang bahala!”</p>
-          <ol className="welcome-steps">
-            <li className="drop" style={{ '--i': 4 }}><b>1</b>Pick an algorithm.</li>
-            <li className="drop" style={{ '--i': 5 }}><b>2</b>Enter arrival and burst times (plus priority for Priority).</li>
-            <li className="drop" style={{ '--i': 6 }}><b>3</b>Run, compare, and export a PDF.</li>
+          <header>
+            <h2 id="welcome-title">Pick your EmoBot</h2>
+            <p id="welcome-desc">Your study buddy for CPU scheduling. Switch anytime from the top bar.</p>
+          </header>
+          <BotPicker value={bot} onChange={choose} />
+          <p className="welcome-tag">“Ambot sa imo, EmoBot na ang bahala!”</p>
+          <ol className="welcome-steps" aria-label="How it works">
+            <li><b>1</b>Pick an algorithm</li>
+            <li><b>2</b>Enter processes</li>
+            <li><b>3</b>Run and compare</li>
           </ol>
-          <button ref={btn} className="btn btn-primary btn-pill drop" style={{ '--i': 7 }} onClick={onClose}>Continue</button>
+          <footer className="welcome-actions">
+            <button ref={btn} className="btn btn-primary btn-pill btn-lg" onClick={onClose}>Continue with {BOT_INFO[bot].name}</button>
+          </footer>
         </div>
       </div>
     </div>
@@ -313,7 +324,7 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
     <div className="sim">
       <header className="sim-bar">
         <a className="brand" href="#" aria-label="EmoBot home">
-          <Wordmark height={26} />
+          <Wordmark size={24} />
         </a>
         <ol className="steps" aria-label="Progress">
           <li className={view !== 'results' ? 'current' : 'done'} aria-current={view !== 'results' ? 'step' : undefined}>
