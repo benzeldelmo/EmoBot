@@ -194,11 +194,14 @@ p { margin: 0; line-height: 1.55; }
 .msg-err { color: var(--err) !important; }
 
 /* loading: blue grid ground, transparent bot head */
-.loading { height: 100%; min-height: 360px; border-radius: 20px; display: grid; place-content: center; justify-items: center; gap: 16px; text-align: center; }
-.loading img { width: 140px; height: 140px; object-fit: contain; filter: drop-shadow(0 16px 24px rgba(31,31,31,.35)); animation: bob 1.6s ease-in-out infinite; }
+.loading { height: 100%; min-height: 360px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); display: grid; place-content: center; justify-items: center; gap: 16px; text-align: center; }
 .loading p { font-size: 17px; font-weight: 700; }
 .loader { display: flex; gap: 6px; }
-.loader i { width: 28px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.28); animation: domino 1s var(--ease) infinite; }
+.loader i { width: 28px; height: 8px; border-radius: 4px; background: var(--g-blue); animation: loadpulse 1s var(--ease) infinite; }
+.loader i:nth-child(2) { background: var(--g-red); }
+.loader i:nth-child(3) { background: var(--g-yellow); }
+.loader i:nth-child(4) { background: var(--g-green); }
+@keyframes loadpulse { 0%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
 .loader i:nth-child(2) { animation-delay: .12s; }
 .loader i:nth-child(3) { animation-delay: .24s; }
 .loader i:nth-child(4) { animation-delay: .36s; }
@@ -212,7 +215,22 @@ p { margin: 0; line-height: 1.55; }
   grid-template-rows: auto auto minmax(0, 1fr);
   grid-template-areas: "top top" "gantt avg" "table cmp";
 }
-.res-top { grid-area: top; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 18px; }
+.res-top { grid-area: top; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 18px; }
+.res-title { flex: 1; min-width: 180px; }
+.res-bot { position: relative; flex: none; width: 56px; height: 62px; }
+.cameo { display: flex; gap: 0; margin: -10px 0 -6px; pointer-events: none; }
+.cameo span { animation: cameo 1.8s var(--ease) both; animation-delay: calc(var(--i) * 90ms); }
+@keyframes cameo { 0% { opacity: 0; transform: translateY(12px) scale(.6); } 15%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(8px) scale(.8); } }
+.res-details[open] { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.res-details > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+.res-details > summary::-webkit-details-marker { display: none; }
+.res-details > summary::after { content: '▾'; color: var(--muted); transition: transform .2s; }
+.res-details:not([open]) > summary::after { transform: rotate(-90deg); }
+.res-details > summary h2 { margin-bottom: 10px; }
+.snackbar { display: flex; align-items: center; gap: 10px; position: fixed; left: 16px; bottom: 16px; z-index: 60; max-width: min(480px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 8px; background: #303030; color: #F2F2F2; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); animation: drop .25s var(--ease) both; }
+.snackbar.err { background: var(--g-red-ink); color: #fff; }
+:root[data-theme="dark"] .snackbar { background: #E3E3E3; color: #1F1F1F; }
+:root[data-theme="dark"] .snackbar.err { background: #F2B8B5; color: #601410; }
 .res-top p { margin-top: 2px; font-size: 14px; }
 .res-actions { display: flex; gap: 8px; }
 .res-gantt { grid-area: gantt; display: flex; flex-direction: column; }
@@ -569,7 +587,8 @@ p { margin: 0; line-height: 1.55; }
   :root, body { background: #fff; }
   .welcome-scrim, .boot { display: none !important; }
   .sim, .sim-body, .sim-main { height: auto; display: block; overflow: visible; padding: 0; }
-  .sim-bar, .chat, .scrim, .no-print { display: none !important; }
+  .sim-bar, .chat, .scrim, .no-print, .mascot, .cameo, .snackbar, .bot-menu, .res-bot { display: none !important; }
+  .res-details > summary::after { display: none; }
   .results { display: grid; height: auto; gap: 10px; grid-template-rows: auto; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-areas: "top top" "gantt avg" "table cmp"; }
   .results .tile { box-shadow: none; break-inside: avoid; padding: 14px; }
   .data th, .data td { padding: 6px 6px; font-size: 13px; }

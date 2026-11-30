@@ -7,6 +7,7 @@ import BotPicker from './mascot/BotPicker.jsx';
 import BotMenu from './mascot/BotMenu.jsx';
 import Mascot from './mascot/Mascot.jsx';
 import { useMascot } from './mascot/MascotProvider.jsx';
+import Cameo from './mascot/Cameo.jsx';
 
 const quickQuestions = ['What is waiting time?', 'How do ties work?', 'How do I read the Gantt chart?'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -121,6 +122,14 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
   const selected = algorithms.find(a => a.id === algorithm);
   const issues = problemsFor(processes);
   const mascot = useMascot();
+  const [cameo, setCameo] = useState(0);
+  const [snack, setSnack] = useState(null); // { text, error, id }
+  const notify = (text, error = false) => setSnack({ text, error, id: Date.now() });
+  useEffect(() => {
+    if (!snack) return undefined;
+    const t = setTimeout(() => setSnack(null), 4000);
+    return () => clearTimeout(t);
+  }, [snack]);
   const { emit } = mascot;
   const poke = { onClick: () => emit({ type: 'poke' }), onDoubleClick: () => emit({ type: 'double-poke' }), onPointerEnter: e => e.pointerType === 'mouse' && emit({ type: 'hover' }) };
 
@@ -165,6 +174,7 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
     sfx.run();
     setError('');
     setView('loading');
+    emit({ type: 'run-start' });
     const payload = processes.map((p, i) => ({
       pid: pidOf(i),
       arrivalTime: Number(p.arrivalTime),
@@ -187,12 +197,17 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
       const all = Object.fromEntries(entries);
       setRun({ algorithm, all, priorities: payload.map(p => p.priority), priorityMode, lowerNumberHigher });
       setView('results');
+      emit({ type: 'run-done' });
+      setCameo(c => c + 1);
+      notify('Simulation complete');
       sfx.success();
       say(`Done! ${selected.short} finished ${payload.length} processes at time ${all[algorithm].makespan}. ${compareText(all)}`);
     } catch (e) {
       const msg = e instanceof TypeError ? 'Cannot reach the EmoBot engine. Start the backend (python app.py) and try again.' : e.message;
       setError(msg);
       setView('setup');
+      emit({ type: 'run-error' });
+      notify(msg, true);
       sfx.error();
       say(`Something needs fixing: ${msg}`);
     }
@@ -243,6 +258,8 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
   };
 
   const exportPdf = () => {
+    setTableOpen(true);
+    document.querySelector('.res-details')?.setAttribute('open', ''); // print the table even if collapsed on mobile
     const title = document.title;
     document.title = `EmoBot ${algorithms.find(a => a.id === run.algorithm).short} results`; // becomes the PDF file name
     window.print();
@@ -254,6 +271,31 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
   const waits = run ? algorithms.map(a => run.all[a.id].averages.waitingTime) : [];
   const maxWait = Math.max(...waits, 0);
   const bestWait = Math.min(...waits);
+
+  // Point at an idle gap / present the comparison the first time each comes into view after a run.
+  // Waits for the celebration to finish so the reactions don't cut each other off.
+  const ganttRef = useRef(null);
+  const cmpRef = useRef(null);
+  const hasIdle = !!result?.segments.some(sg => sg.pid === 'IDLE');
+  useEffect(() => {
+    if (view !== 'results' || !('IntersectionObserver' in window)) return undefined;
+    const watch = [[cmpRef.current, 'compare-shown']];
+    if (hasIdle) watch.unshift([ganttRef.current, 'idle-gap-seen']);
+    const observers = [];
+    const start = setTimeout(() => watch.forEach(([el, type], k) => {
+      if (!el) return;
+      const io = new IntersectionObserver(([en]) => {
+        if (!en.isIntersecting) return;
+        io.disconnect();
+        setTimeout(() => emit({ type }), k * 1600);
+      }, { threshold: 0.6 });
+      io.observe(el);
+      observers.push(io);
+    }), 1800);
+    return () => { clearTimeout(start); observers.forEach(io => io.disconnect()); };
+  }, [view, run, hasIdle, emit]);
+
+  const [tableOpen, setTableOpen] = useState(() => !window.matchMedia?.('(max-width: 600px)').matches);
 
   return (
     <div className="sim">
@@ -357,8 +399,8 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
           )}
 
           {view === 'loading' && (
-            <div className="loading grid-bg" role="status">
-              <img src="/bot/bot-head.webp" alt="" width="140" height="140" />
+            <div className="loading" role="status">
+              <Mascot variant="full" color={bot} size={150} mood={mascot.mood} action={mascot.action} seq={mascot.seq} />
               <p>Scheduling {processes.length} processes with {selected.short}…</p>
               <div className="loader" aria-hidden="true"><i /><i /><i /><i /></div>
             </div>
@@ -367,7 +409,10 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
           {view === 'results' && result && (
             <div className="results">
               <section className="tile res-top drop" style={{ '--i': 0 }}>
-                <div>
+                <div className="res-bot">
+                  <Mascot variant="compact" color={bot} size={56} mood={mascot.mood} action={mascot.action} seq={mascot.seq} {...poke} />
+                </div>
+                <div className="res-title">
                   <h1>{runAlgo.name}</h1>
                   <p>
                     {result.processes.length} processes · finished at time {result.makespan}
@@ -380,7 +425,7 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
                 </div>
               </section>
 
-              <section className="tile res-gantt drop" style={{ '--i': 1 }} aria-labelledby="g-title">
+              <section ref={ganttRef} className="tile res-gantt drop" style={{ '--i': 1 }} aria-labelledby="g-title">
                 <h2 id="g-title">Gantt chart</h2>
                 <Gantt result={result} />
               </section>
@@ -395,7 +440,8 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
               </section>
 
               <section className="tile res-table drop" style={{ '--i': 3 }} aria-labelledby="t-title">
-                <h2 id="t-title">Per-process results</h2>
+                <details className="res-details" open={tableOpen} onToggle={e => setTableOpen(e.currentTarget.open)}>
+                <summary><h2 id="t-title">Per-process results</h2></summary>
                 <div className="table-scroll">
                   <table className="data">
                     <thead><tr><th>Process</th><th>AT</th><th>BT</th>{run.algorithm === 'PRIORITY' && <th>Priority</th>}<th>CT</th><th>TAT</th><th>WT</th><th>RT</th></tr></thead>
@@ -416,9 +462,10 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
                   </table>
                 </div>
                 <p className="formula">TAT = CT − AT · WT = TAT − BT · RT = first start − AT</p>
+                </details>
               </section>
 
-              <section className="tile res-cmp drop" style={{ '--i': 4 }} aria-labelledby="c-title">
+              <section ref={cmpRef} className="tile res-cmp drop" style={{ '--i': 4 }} aria-labelledby="c-title">
                 <h2 id="c-title">Comparison</h2>
                 <table className="data cmp">
                   <thead><tr><th>Algorithm</th><th>TAT</th><th>WT</th><th>RT</th></tr></thead>
@@ -477,6 +524,12 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
         {chatOpen && <div className="scrim" onClick={() => setChatOpen(false)} />}
       </div>
 
+      {snack && (
+        <div key={snack.id} className={`snackbar no-print ${snack.error ? 'err' : 'ok'}`} role="status">
+          {!snack.error && <Cameo bot={bot} play={cameo} />}
+          <span>{snack.text}</span>
+        </div>
+      )}
       {welcome && <Welcome onClose={closeWelcome} bot={bot} onBot={onBot} />}
     </div>
   );
