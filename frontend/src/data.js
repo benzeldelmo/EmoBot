@@ -81,7 +81,19 @@ export function answerFor(text) {
   if (q.includes('priority')) return 'Priority scheduling picks by priority value. The setting decides whether the lower or higher number wins. Other algorithms ignore priority.';
   if (q.includes('tie')) return TIE_RULE;
   if (q.includes('compare') || q.includes('best')) return 'The comparison runs all four algorithms on your processes and ranks them by average waiting time.';
-  return 'I can explain the algorithms, the Gantt chart, ties, the comparison, and the metrics. Try: waiting time, turnaround time, response time.';
+  return GENERIC_ANSWER;
+}
+
+const GENERIC_ANSWER = 'I can explain the algorithms, the Gantt chart, ties, the comparison, and the metrics. Try: waiting time, turnaround time, response time.';
+export const isGenericAnswer = text => text === GENERIC_ANSWER;
+
+// Which path produced a chat reply, so the mascot can react (worried on failure, confused when unclear).
+export function classifyReply({ ok, status, threw, usedGemini, ruleText }) {
+  if (usedGemini && ok) return 'gemini';
+  if (status === 429) return 'rate-limited';
+  if (threw || (usedGemini && !ok)) return 'failed';
+  if (isGenericAnswer(ruleText)) return 'unclear';
+  return 'rule';
 }
 
 // Self-checks (run once in dev).

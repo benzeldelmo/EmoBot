@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, FileDown, MessageCircle, Play, Plus, Send, Trash2, Trophy, X } from 'lucide-react';
-import { API, algorithms, initialProcesses, colorOf, ticksFor, pidOf, problemsFor, compareText, answerFor, sentences, LIMITS, TIE_RULE } from './data.js';
+import { API, algorithms, initialProcesses, colorOf, ticksFor, pidOf, problemsFor, compareText, answerFor, classifyReply, sentences, LIMITS, TIE_RULE } from './data.js';
 import { sfx } from './prefs.js';
 import { SoundToggle, ThemeToggle } from './Controls.jsx';
 import BotPicker from './mascot/BotPicker.jsx';
@@ -49,8 +49,9 @@ function Gantt({ result }) {
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 // Reveals a bot reply a few characters at a time. Screen readers get the full text at once.
-function Typed({ text, onTick, onDone }) {
+function Typed({ text, onStart, onTick, onDone }) {
   const [n, setN] = useState(() => (reducedMotion() ? text.length : 0));
+  useEffect(() => { onStart?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (n >= text.length) { onDone?.(); return; }
     const id = setTimeout(() => setN(v => Math.min(text.length, v + 2)), 16);
@@ -239,7 +240,10 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
     const key = Date.now();
     setQuestion('');
     setChat(c => [...c, { from: 'me', text: q }, { from: 'bot', key, pending: true, text: '' }]);
-    let reply = { from: 'bot', text: answerFor(q), typed: true };
+    emit({ type: 'chat-sent' });
+    const ruleText = answerFor(q);
+    const outcome = { ok: false, status: null, threw: false, usedGemini: gemini, ruleText };
+    let answerText = ruleText;
     if (gemini) {
       try {
         const res = await fetch(`${API}/api/ask`, {
@@ -247,11 +251,15 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ question: q, context: chatContext() }),
         });
+        outcome.ok = res.ok;
+        outcome.status = res.status;
         const data = await res.json();
-        if (res.ok) reply = { from: 'bot', text: data.answer, typed: true };
-        else if (res.status === 429) reply = { from: 'bot', text: data.error, typed: true };
-      } catch { /* engine offline: keep the rule-based answer */ }
+        if (res.ok) answerText = data.answer;
+        else if (res.status === 429) answerText = data.error;
+      } catch { outcome.threw = true; /* engine offline: keep the rule-based answer */ }
     }
+    // kind decides how the robot reacts once the reply has finished typing.
+    const reply = { from: 'bot', text: answerText, typed: true, answer: true, kind: classifyReply(outcome) };
     setChat(c => c.map(m => (m.key === key ? reply : m)));
     setAsking(false);
     setAnswering(true);
@@ -492,7 +500,7 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
 
         <aside className={`chat ${chatOpen ? 'open' : ''}`} aria-label="EmoBot guide">
           <div className="chat-head">
-            <img src="/bot/bot-head.webp" alt="" width="36" height="36" className={`bot-avatar ${asking ? 'is-thinking' : answering ? 'is-talking' : ''}`} />
+            <Mascot variant="head" color={bot} size={40} mood={mascot.mood} action={mascot.action} seq={mascot.seq} {...poke} />
             <div>
               <strong>EmoBot</strong>
               <span className={asking || answering ? 'status-live' : ''} aria-live="polite">{asking ? 'Thinking…' : answering ? 'Answering…' : 'Scheduling guide'}</span>
@@ -505,7 +513,15 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
                 {m.pending
                   ? <span className="thinking"><span className="shimmer">Thinking</span><span className="typing" aria-hidden="true"><i /><i /><i /></span></span>
                   : m.typed
-                    ? <Typed text={m.text} onTick={scrollChat} onDone={() => setAnswering(false)} />
+                    ? <Typed
+                        text={m.text}
+                        onTick={scrollChat}
+                        onStart={() => m.answer && emit({ type: 'chat-typing' })}
+                        onDone={() => {
+                          setAnswering(false);
+                          if (m.answer) emit({ type: m.kind === 'failed' || m.kind === 'rate-limited' ? 'chat-failed' : m.kind === 'unclear' ? 'chat-unclear' : 'chat-done' });
+                        }}
+                      />
                     : sentences(m.text).map((t, j) => <p key={j}>{t}</p>)}
               </div>
             ))}
