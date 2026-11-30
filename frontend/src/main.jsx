@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import './styles.css'; // global tokens first, so page and component stylesheets can override them
 import App from './App.jsx';
-import './styles.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode><App /></React.StrictMode>
