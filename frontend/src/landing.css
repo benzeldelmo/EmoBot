@@ -80,6 +80,31 @@
 .mt-chat .mascot { flex-shrink: 0; }
 .mt-chat p { font-size: var(--fs-14); color: var(--ink); background: var(--bg); padding: 9px 13px; border-radius: 14px 14px 14px 4px; }
 
+/* meet the EmoBots: one big bot to recolour and play with */
+.meet-sub { max-width: 52ch; margin: -16px auto 28px; text-align: center; font-size: var(--fs-18); color: var(--muted); }
+.meet-card { --tone: var(--g-blue-soft); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(16px, 4vw, 48px); align-items: center; padding: clamp(20px, 4vw, 40px); border-radius: 32px; background: var(--surface); border: 1px solid var(--line); }
+.meet-card.tone-red { --tone: var(--g-red-soft); }
+.meet-card.tone-yellow { --tone: var(--g-yellow-soft); }
+.meet-card.tone-green { --tone: var(--g-green-soft); }
+.meet-stage { min-height: 320px; display: grid; place-items: center; border-radius: 24px; background: radial-gradient(70% 60% at 50% 70%, var(--tone), transparent 75%), var(--bg); transition: background-color .3s; }
+.meet-bot { display: block; touch-action: none; user-select: none; }
+.meet-bot .mascot { pointer-events: auto; }
+.meet-label { font-size: var(--fs-14); font-weight: 600; color: var(--muted); margin: 0 0 10px; }
+.meet-label + * { margin-bottom: 22px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatch { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--fs-16); cursor: pointer; }
+.swatch span { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #202124; }
+.sw-blue span { background: var(--g-blue); }
+.sw-red span { background: var(--g-red); }
+.sw-yellow span { background: var(--g-yellow); }
+.sw-green span { background: var(--g-green); }
+.swatch.on { border-color: var(--accent); background: var(--accent-tint); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+.swatch:focus-visible { outline: 3px solid var(--accent-line); outline-offset: 2px; }
+.plays { display: flex; flex-wrap: wrap; gap: 8px; }
+.plays .btn { min-height: 44px; padding: 8px 18px; font-size: var(--fs-16); font-weight: 500; }
+.meet-keep:disabled { opacity: 1; background: var(--accent-soft); color: var(--accent-ink); cursor: default; }
+.meet-hint { margin-top: 10px; font-size: var(--fs-14); color: var(--muted); }
+
 /* how it works: three steps with an arrow between, a bot beside each */
 .how { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
 .how-step { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 14px; padding: 20px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); }
@@ -122,7 +147,8 @@
 @media (max-width: 900px) {
   .hero { grid-template-columns: minmax(0, 1fr); text-align: left; }
   .hero-art { order: -1; }
-  .strip, .how { grid-template-columns: minmax(0, 1fr); }
+  .strip, .how, .meet-card { grid-template-columns: minmax(0, 1fr); }
+  .meet-stage { min-height: 260px; }
   .how-step:not(:last-child)::after { right: 50%; top: auto; bottom: -28px; transform: translateX(50%) rotate(135deg); }
   .closer { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
 }

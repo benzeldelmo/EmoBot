@@ -3,6 +3,7 @@ import Landing from './Landing.jsx';
 import Simulator from './Simulator.jsx';
 import Gallery from './mascot/Gallery.jsx';
 import LaunchTransition from './mascot/LaunchTransition.jsx';
+import MeetStage from './mascot/MeetStage.jsx';
 import { launchTimeline, canLaunch } from './mascot/launch.js';
 import { applyTheme, initialTheme, initialBot, saveBot, sfx } from './prefs.js';
 import { MascotProvider } from './mascot/MascotProvider.jsx';
@@ -62,7 +63,7 @@ export default function App() {
 
   return (
     <MascotProvider>
-      {app ? <Simulator theme={theme} onToggleTheme={toggleTheme} bot={bot} onBot={setBot} /> : <Landing theme={theme} onToggleTheme={toggleTheme} bot={bot} />}
+      {app ? <Simulator theme={theme} onToggleTheme={toggleTheme} bot={bot} onBot={setBot} /> : <Landing theme={theme} onToggleTheme={toggleTheme} bot={bot} meet={<MeetStage bot={bot} onBot={setBot} />} />}
       {launching && <LaunchTransition bot={bot} reduced={reduced()} />}
     </MascotProvider>
   );
