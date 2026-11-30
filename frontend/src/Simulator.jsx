@@ -7,6 +7,7 @@ import BotPicker from './mascot/BotPicker.jsx';
 import BotMenu from './mascot/BotMenu.jsx';
 import { trapTab } from './focus.js';
 import Mascot from './mascot/Mascot.jsx';
+import Wordmark from './Wordmark.jsx';
 import { useMascot } from './mascot/MascotProvider.jsx';
 import Cameo from './mascot/Cameo.jsx';
 
@@ -311,9 +312,8 @@ export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
   return (
     <div className="sim">
       <header className="sim-bar">
-        <a className="brand" href="#">
-          <Mascot variant="icon" color={bot} size={32} track={false} />
-          <strong>EmoBot</strong>
+        <a className="brand" href="#" aria-label="EmoBot home">
+          <Wordmark height={26} />
         </a>
         <ol className="steps" aria-label="Progress">
           <li className={view !== 'results' ? 'current' : 'done'} aria-current={view !== 'results' ? 'step' : undefined}>

@@ -18,7 +18,12 @@ export default function MeetStage({ bot, onBot }) {
   const [play, setPlay] = useState({ mood: 'happy', action: null, seq: 0 });
   const [saved, setSaved] = useState(false);
   const go = (mood, action) => setPlay(p => ({ mood, action, seq: p.seq + 1 }));
-  const drag = useDrag({ onDrop: () => go('excited', 'jump') });
+  const pick = c => { setColor(c); go('happy', 'bounce'); };
+  // Swipe left/right on the stage to change EmoBot; a plain tap plays with it.
+  const drag = useDrag({
+    onDrop: () => go('excited', 'jump'),
+    onSwipe: step => pick(BOTS[(BOTS.indexOf(color) + step + BOTS.length) % BOTS.length]),
+  });
   // Double-click from click timing: the first click's bounce re-renders the robot, so the browser never pairs the clicks.
   const lastClick = useRef(0);
   const onBotClick = () => {
@@ -35,7 +40,6 @@ export default function MeetStage({ bot, onBot }) {
     return () => clearTimeout(t);
   }, [saved]);
 
-  const pick = c => { setColor(c); go('happy', 'bounce'); };
   const onSwatchKey = e => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!step) return;
@@ -50,10 +54,10 @@ export default function MeetStage({ bot, onBot }) {
   return (
     <section className="section meet" id="meet" aria-labelledby="meet-title">
       <h2 id="meet-title" data-reveal>Meet the EmoBots</h2>
-      <p className="meet-sub" data-reveal>Pick a colour, then play. Your pick follows you into the simulator.</p>
+      <p className="meet-sub" data-reveal>Swipe to change EmoBot, tap to play. Your pick follows you into the simulator.</p>
       <div className={`meet-card tone-${color}`} data-reveal>
         <div className="meet-stage">
-          <span className={`meet-bot ${drag.dragging ? 'is-dragging' : ''}`} style={drag.style} {...drag.handlers}>
+          <span className={`meet-bot ${drag.dragging ? 'is-dragging' : ''}`} style={{ ...drag.style, touchAction: 'pan-y' }} {...drag.handlers}>
             <Mascot
               color={color}
               size={210}
@@ -92,7 +96,7 @@ export default function MeetStage({ bot, onBot }) {
             {saved ? 'Saved as your EmoBot' : mine ? 'This is your EmoBot' : `Make ${SWATCH[color]} Bot my EmoBot`}
           </button>
           <p className="sr-only" role="status">{saved ? `${SWATCH[color]} Bot is now your EmoBot.` : ''}</p>
-          <p className="meet-hint" aria-hidden="true"><span className="hint-mouse">Click, double-click, or drag the bot</span><span className="hint-touch">Tap or drag the bot</span></p>
+          <p className="meet-hint" aria-hidden="true"><span className="hint-mouse">Swipe or drag sideways to change EmoBot · click to play, double-click to dance</span><span className="hint-touch">Swipe to change EmoBot · tap to play, double-tap to dance</span></p>
         </div>
       </div>
     </section>

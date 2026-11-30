@@ -1,8 +1,8 @@
 import React, { useEffect } from 'react';
-import { ArrowRight, ChevronDown, FileDown, Play, Sparkles } from 'lucide-react';
+import { ArrowRight, ChevronDown, FileDown, Play } from 'lucide-react';
 import { SoundToggle, ThemeToggle } from './Controls.jsx';
 import Mascot from './mascot/Mascot.jsx';
-import HeroCluster from './mascot/HeroCluster.jsx';
+import Wordmark from './Wordmark.jsx';
 import './landing.css';
 
 // Demo numbers: the default P1–P3 set, as computed by the engine (FCFS run).
@@ -19,11 +19,6 @@ const demoWaits = [
   { id: 'Priority', wt: 3.33 },
 ];
 
-const steps = [
-  { bot: 'blue', title: 'Add processes', text: 'Arrival and burst times. IDs are numbered for you.' },
-  { bot: 'red', title: 'Choose an algorithm', text: 'FCFS, SJF, SRTF or Priority.' },
-  { bot: 'yellow', title: 'Run and learn', text: 'Read the schedule, compare, and ask EmoBot why.' },
-];
 
 const faqs = [
   { q: 'Do I need an account?', a: 'No. Open the simulator and start. Nothing to sign up for.' },
@@ -41,6 +36,8 @@ function useReveal() {
     const els = [...document.querySelectorAll('[data-reveal]')];
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
       els.forEach(e => e.classList.add('in'));
+      document.querySelectorAll('.how li').forEach(li => li.classList.add('lit')); // still: show the finished line
+      document.querySelector('.how')?.style.setProperty('--p', '1');
       return undefined;
     }
     root.classList.add('reveal-on');
@@ -48,7 +45,31 @@ function useReveal() {
       if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
     }), { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
     els.forEach(e => io.observe(e));
-    return () => { io.disconnect(); root.classList.remove('reveal-on'); };
+
+    // The How-it-works line fills as you scroll and lights each step it passes.
+    const how = document.querySelector('.how');
+    const steps = how ? [...how.querySelectorAll('li')] : [];
+    const clamp = v => Math.min(1, Math.max(0, v));
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      if (!how) return;
+      const r = how.getBoundingClientRect();
+      const p = clamp((window.innerHeight * 0.85 - r.top) / (r.height + window.innerHeight * 0.3));
+      how.style.setProperty('--p', p.toFixed(3));
+      steps.forEach((li, i) => li.classList.toggle('lit', p >= i / steps.length + 0.05));
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      io.disconnect();
+      root.classList.remove('reveal-on');
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      cancelAnimationFrame(raf);
+    };
   }, []);
 }
 
@@ -57,10 +78,7 @@ export default function Landing({ theme, onToggleTheme, bot, meet }) {
   return (
     <div className="landing">
       <header className="nav">
-        <a className="brand" href="#">
-          <Mascot variant="icon" color={bot} size={34} track={false} />
-          <strong>EmoBot</strong>
-        </a>
+        <a className="brand" href="#" aria-label="EmoBot home"><Wordmark height={30} /></a>
         <nav aria-label="Main">
           <a href="#app">Simulator</a>
           <a href="#how">How it works</a>
@@ -69,26 +87,26 @@ export default function Landing({ theme, onToggleTheme, bot, meet }) {
         <div className="nav-tools">
           <SoundToggle />
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
-          <a className="btn btn-primary btn-pill nav-cta" href="#app">Start simulating</a>
+          <a className="btn btn-primary btn-pill nav-cta" href="#app">Start Simulating</a>
         </div>
       </header>
 
-      <section className="hero">
-        <div className="hero-copy">
-          <p className="hero-badge hero-in" style={{ '--i': 0 }}><Sparkles size={16} aria-hidden="true" /> CPU scheduling learning buddy</p>
-          <h1 className="hero-in" style={{ '--i': 1 }}>CPU scheduling, made <span>visible</span>.</h1>
-          <p className="hero-sub hero-in" style={{ '--i': 2 }}>Add processes, pick an algorithm, and watch the schedule take shape. Four EmoBots help you understand every number.</p>
-          <div className="hero-cta hero-in" style={{ '--i': 3 }}>
-            <a className="btn btn-primary btn-pill btn-lg" href="#app">Start simulating <Play size={18} aria-hidden="true" /></a>
-            <a className="btn btn-outline btn-pill btn-lg" href="#how">See how it works</a>
+      <div className="glow-field">
+        <section className="hero">
+          <div className="hero-copy">
+            <h1 className="hero-in" style={{ '--i': 0 }}>CPU scheduling doesn’t have to be <span>confusing</span>.</h1>
+            <p className="hero-sub hero-in" style={{ '--i': 1 }}>Meet the EmoBots, your study buddies for CPU scheduling. Run the algorithms, watch every process on the timeline, get your results instantly, and learn the ideas one step at a time.</p>
+            <div className="hero-cta hero-in" style={{ '--i': 2 }}>
+              <a className="btn btn-primary btn-pill btn-lg" href="#app">Start Simulating <Play size={18} aria-hidden="true" /></a>
+              <a className="btn btn-outline btn-pill btn-lg" href="#meet">Meet the EmoBots</a>
+            </div>
+            <p className="hero-note hero-in" style={{ '--i': 3 }}>Free to use. No sign-ups. Learn at your own pace.</p>
           </div>
-          <p className="tagline hero-in" style={{ '--i': 4 }}>“Ambot sa imo, EmoBot na ang bahala!”</p>
-        </div>
-        <div className="hero-art hero-in" style={{ '--i': 2 }}>
-          <HeroCluster />
-          <p className="cluster-hint" aria-hidden="true"><span className="hint-mouse">Hover, click, or drag Blue Bot</span><span className="hint-touch">Tap a bot, or drag Blue Bot</span></p>
-        </div>
-      </section>
+          <div className="hero-art hero-in" style={{ '--i': 1 }}>
+            <img src="/brand/emobots-hero.webp" width="1536" height="1024" fetchpriority="high" alt="The four EmoBots in Blue, Red, Yellow and Green, ready to help" />
+          </div>
+        </section>
+      </div>
 
       <section className="section" id="features" aria-labelledby="features-title">
         <h2 id="features-title" data-reveal>Everything you need, in one place</h2>
@@ -104,13 +122,12 @@ export default function Landing({ theme, onToggleTheme, bot, meet }) {
           </article>
           <article className="tile b-bot" data-reveal style={{ '--d': 1 }}>
             <Mascot color={bot} size={120} mood="happy" />
-            <h3>Meet your EmoBot.</h3>
-            <p>Pick Blue, Red, Yellow or Green. It reacts to your runs and answers your questions.</p>
+            <h3>Meet the EmoBots.</h3>
+            <p>Pick Blue, Red, Yellow or Green. Your EmoBot reacts to your runs and answers your questions.</p>
           </article>
           <article className="tile b-metrics" data-reveal style={{ '--d': 0 }}>
-            <p className="kicker-big">CT · TAT · WT · RT</p>
             <h3>Every metric, per process.</h3>
-            <p>Plus the averages, with the formulas right under the table.</p>
+            <p>CT, TAT, WT and RT for each process, plus the averages and the formulas under the table.</p>
           </article>
           <article className="tile b-compare" data-reveal style={{ '--d': 1 }}>
             <h3>Compare all four.</h3>
@@ -160,14 +177,11 @@ export default function Landing({ theme, onToggleTheme, bot, meet }) {
       {meet}
 
       <section className="section" id="how" aria-labelledby="how-title">
-        <h2 id="how-title" data-reveal>How it works</h2>
+        <h2 id="how-title" data-reveal>Three steps. That’s it.</h2>
         <ol className="how">
-          {steps.map((s, i) => (
-            <li key={s.title} className={`how-step tone-${s.bot}`} data-reveal style={{ '--d': i }}>
-              <Mascot color={s.bot} variant="compact" size={64} track={false} mood="happy" />
-              <div><h3><span className="how-n" aria-hidden="true">{i + 1}</span>{s.title}</h3><p>{s.text}</p></div>
-            </li>
-          ))}
+          <li className="tile" data-reveal style={{ '--d': 0 }}><span className="how-n">1</span><h3>Pick an algorithm.</h3><p>FCFS, SJF, SRTF or Priority.</p></li>
+          <li className="tile" data-reveal style={{ '--d': 1 }}><span className="how-n">2</span><h3>Enter processes.</h3><p>Arrival, burst and priority. IDs are numbered for you.</p></li>
+          <li className="tile" data-reveal style={{ '--d': 2 }}><span className="how-n">3</span><h3>Run and compare.</h3><p>Read the results, then export a PDF.</p></li>
         </ol>
       </section>
 
@@ -184,7 +198,7 @@ export default function Landing({ theme, onToggleTheme, bot, meet }) {
       </section>
 
       <section className="section">
-        <div className="closer" data-reveal>
+        <div className="closer glow-field" data-reveal>
           <div className="closer-bots" aria-hidden="true">
             {['red', 'blue', 'yellow', 'green'].map((b, i) => (
               <Mascot key={b} color={b} size={i === 1 ? 120 : 92} mood={i === 2 ? 'playful' : 'happy'} track={false} />
@@ -193,7 +207,7 @@ export default function Landing({ theme, onToggleTheme, bot, meet }) {
           <div className="closer-copy">
             <h2>Ready to start?</h2>
             <p>Simulate, compare and understand CPU scheduling with EmoBot.</p>
-            <a className="btn btn-primary btn-pill btn-lg" href="#app">Start simulating <ArrowRight size={18} aria-hidden="true" /></a>
+            <a className="btn btn-primary btn-pill btn-lg" href="#app">Start Simulating <ArrowRight size={18} aria-hidden="true" /></a>
           </div>
         </div>
       </section>

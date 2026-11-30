@@ -65,7 +65,7 @@ export default function App() {
   return (
     <MascotProvider>
       {app ? <Simulator theme={theme} onToggleTheme={toggleTheme} bot={bot} onBot={setBot} /> : <Landing theme={theme} onToggleTheme={toggleTheme} bot={bot} meet={<MeetStage bot={bot} onBot={setBot} />} />}
-      {launching && <LaunchTransition bot={bot} reduced={reduced()} />}
+      {launching && <LaunchTransition reduced={reduced()} />}
     </MascotProvider>
   );
 }
