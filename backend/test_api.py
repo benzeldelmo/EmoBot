@@ -1,5 +1,10 @@
+import os
 import unittest
 from unittest.mock import patch
+
+# Tests must not depend on a developer's backend/.env: start with the launch gate off.
+# (app.load_env_file only fills variables that aren't already set.) LaunchGateTests turn it on.
+os.environ["LAUNCH_GATE"] = ""
 
 import app as app_module
 import assistant
