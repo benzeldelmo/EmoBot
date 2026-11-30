@@ -38,7 +38,8 @@ export default function App() {
         sfx.whoosh();
         setLaunching(true);
         timers.push(setTimeout(() => { setApp(isApp()); window.scrollTo(0, 0); }, swapAt)); // follows Back pressed mid-launch
-        timers.push(setTimeout(() => { setLaunching(false); phase.current = 'idle'; }, endAt));
+        // Settle on whatever the hash says now: a Back/Forward during the smoke was ignored while it ran.
+        timers.push(setTimeout(() => { setLaunching(false); phase.current = 'idle'; setApp(isApp()); }, endAt));
       } else {
         setApp(next);
         window.scrollTo(0, 0);

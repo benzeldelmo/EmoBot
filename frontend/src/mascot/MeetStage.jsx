@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Mascot from './Mascot.jsx';
 import { BOTS } from '../prefs.js';
 import { useDrag } from './useDrag.js';
@@ -19,6 +19,14 @@ export default function MeetStage({ bot, onBot }) {
   const [saved, setSaved] = useState(false);
   const go = (mood, action) => setPlay(p => ({ mood, action, seq: p.seq + 1 }));
   const drag = useDrag({ onDrop: () => go('excited', 'jump') });
+  // Double-click from click timing: the first click's bounce re-renders the robot, so the browser never pairs the clicks.
+  const lastClick = useRef(0);
+  const onBotClick = () => {
+    const now = performance.now();
+    const double = now - lastClick.current < 400;
+    lastClick.current = double ? 0 : now;
+    if (double) go('celebrating', 'celebrate'); else go('happy', 'bounce');
+  };
 
   useEffect(() => { setColor(bot); }, [bot]);
   useEffect(() => {
@@ -36,8 +44,8 @@ export default function MeetStage({ bot, onBot }) {
     pick(next);
     e.currentTarget.querySelector(`[data-color="${next}"]`)?.focus();
   };
-  const keep = () => { onBot(color); setSaved(true); go('happy', 'jump'); };
   const mine = color === bot;
+  const keep = () => { if (mine && !saved) return; onBot(color); setSaved(true); go('happy', 'jump'); };
 
   return (
     <section className="section meet" id="meet" aria-labelledby="meet-title">
@@ -52,8 +60,7 @@ export default function MeetStage({ bot, onBot }) {
               mood={drag.dragging ? 'excited' : play.mood}
               action={play.action}
               seq={play.seq}
-              onClick={() => go('happy', 'bounce')}
-              onDoubleClick={() => go('celebrating', 'celebrate')}
+              onClick={onBotClick}
             />
           </span>
         </div>
@@ -81,7 +88,7 @@ export default function MeetStage({ bot, onBot }) {
               <button key={p.label} type="button" className="btn btn-outline btn-pill" onClick={() => go(p.mood, p.action)}>{p.label}</button>
             ))}
           </div>
-          <button type="button" className="btn btn-primary btn-pill btn-lg meet-keep" onClick={keep} disabled={mine && !saved}>
+          <button type="button" className="btn btn-primary btn-pill btn-lg meet-keep" onClick={keep} aria-disabled={mine && !saved}>
             {saved ? 'Saved as your EmoBot' : mine ? 'This is your EmoBot' : `Make ${SWATCH[color]} Bot my EmoBot`}
           </button>
           <p className="sr-only" role="status">{saved ? `${SWATCH[color]} Bot is now your EmoBot.` : ''}</p>

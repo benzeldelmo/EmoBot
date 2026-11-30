@@ -102,7 +102,7 @@
 .swatch:focus-visible { outline: 3px solid var(--accent-line); outline-offset: 2px; }
 .plays { display: flex; flex-wrap: wrap; gap: 8px; }
 .plays .btn { min-height: 44px; padding: 8px 18px; font-size: var(--fs-16); font-weight: 500; }
-.meet-keep:disabled { opacity: 1; background: var(--accent-soft); color: var(--accent-ink); cursor: default; }
+.meet-keep[aria-disabled="true"] { opacity: 1; background: var(--accent-soft); color: var(--accent-ink); cursor: default; }
 .meet-hint { margin-top: 10px; font-size: var(--fs-14); color: var(--muted); }
 
 /* how it works: three steps with an arrow between, a bot beside each */

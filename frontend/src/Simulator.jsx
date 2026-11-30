@@ -73,16 +73,17 @@ function Typed({ text, onStart, onTick, onDone }) {
 function Welcome({ onClose, bot, onBot }) {
   const btn = useRef(null);
   const box = useRef(null);
+  // Mount-only: re-running on every parent render (onClose is a new function each time) stole focus mid-keypress.
   useEffect(() => {
     const before = document.activeElement; // give focus back here when the dialog closes
     btn.current?.focus();
-    const onKey = e => { if (e.key === 'Escape') onClose(); else trapTab(e, box.current); };
-    window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); before?.focus?.(); };
-  }, [onClose]);
+    return () => before?.focus?.();
+  }, []);
+  // Keys are handled on the dialog itself, so no window listener can be torn down between key events.
+  const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } else trapTab(e, box.current); };
   return (
     <div className="welcome-scrim">
-      <div ref={box} className="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <div ref={box} className="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title" onKeyDown={onKey}>
         <div className="welcome-body">
           <h2 id="welcome-title" className="drop" style={{ '--i': 1 }}>Pick your EmoBot</h2>
           <p className="drop" style={{ '--i': 1 }}>Your study buddy for CPU scheduling. Switch anytime from the top bar.</p>

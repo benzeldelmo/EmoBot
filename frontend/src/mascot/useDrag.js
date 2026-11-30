@@ -1,7 +1,12 @@
 import { useRef, useState } from 'react';
 
+// Pixels a press may wobble and still count as a click.
+export const DRAG_SLOP = 4;
+export const isDrag = (dx, dy) => Math.hypot(dx, dy) >= DRAG_SLOP;
+
 // Pick up an element with any pointer (mouse, pen, touch) and let it spring back to where it started.
-// Returns the handlers to spread on the element, its inline style, and whether it's being dragged.
+// The pointer is captured only once the press turns into a drag, so plain clicks and double-clicks
+// still reach the element underneath. Returns the handlers to spread on the element, its style, and dragging.
 export function useDrag({ onDrop } = {}) {
   const start = useRef(null);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -9,17 +14,25 @@ export function useDrag({ onDrop } = {}) {
 
   const onPointerDown = e => {
     if (e.button !== undefined && e.button !== 0) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    start.current = { x: e.clientX, y: e.clientY };
-    setDragging(true);
+    start.current = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false };
   };
   const onPointerMove = e => {
-    if (!start.current) return;
-    setOffset({ x: e.clientX - start.current.x, y: e.clientY - start.current.y });
+    const s = start.current;
+    if (!s) return;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    if (!s.moved) {
+      if (!isDrag(dx, dy)) return;
+      s.moved = true;
+      e.currentTarget.setPointerCapture?.(s.id);
+      setDragging(true);
+    }
+    setOffset({ x: dx, y: dy });
   };
   const end = () => {
-    if (!start.current) return;
+    const s = start.current;
     start.current = null;
+    if (!s?.moved) return; // it was a click: leave it to onClick / onDoubleClick
     setDragging(false);
     setOffset({ x: 0, y: 0 });
     onDrop?.();
