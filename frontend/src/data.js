@@ -1,5 +1,4 @@
-// Dev: Flask on its own port. Production (Vercel): same origin, /api is a serverless function.
-export const API = import.meta.env?.DEV ? 'http://127.0.0.1:5000' : '';
+export const API = ''; // same origin: Vite proxies /api in development, Vercel routes it in production
 
 export const algorithms = [
   { id: 'FCFS', name: 'First Come, First Served', short: 'FCFS', detail: 'Runs processes in arrival order. A long job can make short jobs wait.' },
