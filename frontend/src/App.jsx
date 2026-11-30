@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import Landing from './Landing.jsx';
 import Simulator from './Simulator.jsx';
 import Gallery from './mascot/Gallery.jsx';
-import { applyTheme, initialTheme, sfx } from './prefs.js';
+import { applyTheme, initialTheme, initialBot, saveBot, sfx } from './prefs.js';
+import { MascotProvider } from './mascot/MascotProvider.jsx';
 
 // Hash routing: #app opens the simulator; any other hash (#features, #faq...) stays on the landing page.
 const isApp = () => window.location.hash === '#app';
@@ -12,6 +13,8 @@ export default function App() {
   const [app, setApp] = useState(isApp);
   const [boot, setBoot] = useState(null); // null | 'in' | 'out'
   const [theme, setTheme] = useState(initialTheme);
+  const [bot, setBotState] = useState(initialBot);
+  const setBot = b => { saveBot(b); setBotState(b); };
   const appRef = useRef(app);
   appRef.current = app;
 
@@ -52,8 +55,8 @@ export default function App() {
   if (import.meta.env.DEV && window.location.hash === '#mascots') return <Gallery />;
 
   return (
-    <>
-      {app ? <Simulator theme={theme} onToggleTheme={toggleTheme} /> : <Landing theme={theme} onToggleTheme={toggleTheme} />}
+    <MascotProvider>
+      {app ? <Simulator theme={theme} onToggleTheme={toggleTheme} bot={bot} onBot={setBot} /> : <Landing theme={theme} onToggleTheme={toggleTheme} bot={bot} />}
       {boot && (
         <div className={`boot grid-bg ${boot}`} role="status" aria-live="polite">
           <img src="/bot/bot-head.webp" alt="" width="150" height="150" />
@@ -61,6 +64,6 @@ export default function App() {
           <div className="boot-bar" aria-hidden="true"><i /></div>
         </div>
       )}
-    </>
+    </MascotProvider>
   );
 }

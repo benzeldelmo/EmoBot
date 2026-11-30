@@ -3,6 +3,8 @@ import { ArrowLeft, Check, FileDown, MessageCircle, Play, Plus, Send, Trash2, Tr
 import { API, algorithms, initialProcesses, colorOf, ticksFor, pidOf, problemsFor, compareText, answerFor, sentences, LIMITS, TIE_RULE } from './data.js';
 import { sfx } from './prefs.js';
 import { SoundToggle, ThemeToggle } from './Controls.jsx';
+import BotPicker from './mascot/BotPicker.jsx';
+import BotMenu from './mascot/BotMenu.jsx';
 
 const quickQuestions = ['What is waiting time?', 'How do ties work?', 'How do I read the Gantt chart?'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -63,7 +65,7 @@ function Typed({ text, onTick, onDone }) {
   );
 }
 
-function Welcome({ onClose }) {
+function Welcome({ onClose, bot, onBot }) {
   const btn = useRef(null);
   useEffect(() => {
     btn.current?.focus();
@@ -74,11 +76,10 @@ function Welcome({ onClose }) {
   return (
     <div className="welcome-scrim">
       <div className="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
-        <div className="welcome-art grid-bg">
-          <img src="/bot/bot-full.webp" alt="" width="200" height="200" />
-        </div>
         <div className="welcome-body">
-          <h2 id="welcome-title" className="drop" style={{ '--i': 1 }}>Hi! I’m EmoBot.</h2>
+          <h2 id="welcome-title" className="drop" style={{ '--i': 1 }}>Pick your EmoBot</h2>
+          <p className="drop" style={{ '--i': 1 }}>Your study buddy for CPU scheduling. You can switch anytime from the top bar.</p>
+          <div className="drop welcome-pick" style={{ '--i': 2 }}><BotPicker value={bot} onChange={onBot} /></div>
           <p className="welcome-tag drop" style={{ '--i': 2 }}>“Ambot sa imo, EmoBot na ang bahala!”</p>
           <p className="drop" style={{ '--i': 3 }}>Your learning assistant for CPU scheduling. Here’s how we’ll do it:</p>
           <ol className="welcome-steps">
@@ -86,14 +87,14 @@ function Welcome({ onClose }) {
             <li className="drop" style={{ '--i': 5 }}><b>2</b>Enter arrival and burst times (plus priority for Priority).</li>
             <li className="drop" style={{ '--i': 6 }}><b>3</b>Run, compare, and export a PDF.</li>
           </ol>
-          <button ref={btn} className="btn btn-primary btn-pill drop" style={{ '--i': 7 }} onClick={onClose}>Let’s start</button>
+          <button ref={btn} className="btn btn-primary btn-pill drop" style={{ '--i': 7 }} onClick={onClose}>Continue</button>
         </div>
       </div>
     </div>
   );
 }
 
-export default function Simulator({ theme, onToggleTheme }) {
+export default function Simulator({ theme, onToggleTheme, bot, onBot }) {
   const [view, setView] = useState('setup'); // setup | loading | results
   const [algorithm, setAlgorithm] = useState('FCFS');
   const [processes, setProcesses] = useState(initialProcesses);
@@ -251,6 +252,7 @@ export default function Simulator({ theme, onToggleTheme }) {
         <div className="bar-tools">
           <SoundToggle />
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+          <BotMenu value={bot} onChange={onBot} />
           <button className="btn btn-ghost chat-toggle" onClick={() => setChatOpen(true)} aria-label="Open EmoBot chat">
             <MessageCircle size={18} /> <span>Ask EmoBot</span>
           </button>
@@ -451,7 +453,7 @@ export default function Simulator({ theme, onToggleTheme }) {
         {chatOpen && <div className="scrim" onClick={() => setChatOpen(false)} />}
       </div>
 
-      {welcome && <Welcome onClose={closeWelcome} />}
+      {welcome && <Welcome onClose={closeWelcome} bot={bot} onBot={onBot} />}
     </div>
   );
 }

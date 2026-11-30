@@ -12,6 +12,16 @@ export function applyTheme(theme) {
   write('emobot-theme', theme);
 }
 
+// The four EmoBots a student can pick. Default Blue (the guide).
+export const BOTS = ['blue', 'red', 'yellow', 'green'];
+export function initialBot() {
+  const saved = read('emobot-bot');
+  return BOTS.includes(saved) ? saved : 'blue';
+}
+export function saveBot(bot) {
+  if (BOTS.includes(bot)) write('emobot-bot', bot);
+}
+
 let muted = read('emobot-muted') === '1';
 export const isMuted = () => muted;
 export function setMuted(v) { muted = v; write('emobot-muted', v ? '1' : '0'); }
