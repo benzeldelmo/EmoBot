@@ -23,7 +23,7 @@ export default function App() {
       const next = isApp();
       if (next === appRef.current) return;
       if (next && !reduced()) {
-        // Landing → simulator: violet boot screen, swap underneath, then fade out.
+        // Landing → simulator: boot screen, swap underneath, then fade out.
         sfx.whoosh();
         setBoot('in');
         timers.push(setTimeout(() => { setApp(true); window.scrollTo(0, 0); setBoot('out'); }, 1200));

@@ -4,9 +4,9 @@ import { SoundToggle, ThemeToggle } from './Controls.jsx';
 
 // Demo numbers: the default P1–P3 set, as computed by the engine (FCFS run + average WT per algorithm).
 const demoBlocks = [
-  { pid: 'P1', len: 5, color: '#6236E8', ink: '#FFFFFF' },
-  { pid: 'P2', len: 3, color: '#C9B8FF', ink: '#17122B' },
-  { pid: 'P3', len: 1, color: '#4B22C4', ink: '#FFFFFF' },
+  { pid: 'P1', len: 5, color: '#0B57D0', ink: '#FFFFFF' },
+  { pid: 'P2', len: 3, color: '#FBBC05', ink: '#1F1F1F' },
+  { pid: 'P3', len: 1, color: '#137333', ink: '#FFFFFF' },
 ];
 const demoWaits = [
   { id: 'FCFS', wt: 3.33 },

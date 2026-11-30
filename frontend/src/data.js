@@ -1,5 +1,5 @@
 // Dev: Flask on its own port. Production (Vercel): same origin, /api is a serverless function.
-export const API = import.meta.env.DEV ? 'http://127.0.0.1:5000' : '';
+export const API = import.meta.env?.DEV ? 'http://127.0.0.1:5000' : '';
 
 export const algorithms = [
   { id: 'FCFS', name: 'First Come, First Served', short: 'FCFS', detail: 'Runs processes in arrival order. A long job can make short jobs wait.' },
@@ -22,13 +22,13 @@ export const initialProcesses = [
   { arrivalTime: 2, burstTime: 1, priority: 3 },
 ];
 
-// Gantt palette: violet steps. LIGHT_BLOCKS take ink text (contrast ≥5.8), the rest white (≥6.5).
-export const blockColors = ['#6236E8', '#C9B8FF', '#4B22C4', '#9D7BFF', '#2E1585', '#B39BFF'];
-export const LIGHT_BLOCKS = ['#C9B8FF', '#9D7BFF', '#B39BFF'];
+// Gantt palette from Google's colours. LIGHT_BLOCKS take dark text, the rest white; AA checked by tokens.test.js.
+export const blockColors = ['#0B57D0', '#FBBC05', '#137333', '#C5221F', '#A8C7FA', '#F6AEA9'];
+export const LIGHT_BLOCKS = ['#FBBC05', '#A8C7FA', '#F6AEA9'];
 // One color per process number, shared by the Gantt chart, legend and tables.
 export function colorOf(pid) {
   const bg = blockColors[(Number(pid.slice(1)) - 1) % blockColors.length];
-  return { bg, ink: LIGHT_BLOCKS.includes(bg) ? '#17122B' : '#FFFFFF' };
+  return { bg, ink: LIGHT_BLOCKS.includes(bg) ? '#1F1F1F' : '#FFFFFF' };
 }
 
 // Gantt axis ticks: every unit for short runs, about 16 ticks for long ones, always ending at the makespan.
