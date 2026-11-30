@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 import app as app_module
 import assistant
+import gate
 from app import app
 
 
@@ -115,3 +116,64 @@ class SimulateLimitTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LaunchGateTests(unittest.TestCase):
+    """Pre-launch gate on the API (enabled with LAUNCH_GATE=1)."""
+
+    def setUp(self):
+        app_module._hits.clear()
+        self.client = app.test_client()
+        self.env = patch.dict("os.environ", {"LAUNCH_GATE": "1", "TEAM_PASSWORD": "team pass", "TEAM_SESSION_SECRET": "k"})
+        self.env.start()
+        self.before = patch.object(gate, "now_ms", return_value=gate.LAUNCH_AT_MS - 60_000)
+        self.before.start()
+
+    def tearDown(self):
+        self.before.stop()
+        self.env.stop()
+
+    def sim(self):
+        return self.client.post("/api/simulate", json={"algorithm": "FCFS", "processes": [{"pid": "P1", "arrivalTime": 0, "burstTime": 1}]})
+
+    def test_status_reports_server_time(self):
+        data = self.client.get("/api/launch-status").get_json()
+        self.assertEqual(data["launched"], False)
+        self.assertEqual(data["launchAt"], gate.LAUNCH_AT_MS)
+        self.assertEqual(data["now"], gate.LAUNCH_AT_MS - 60_000)
+
+    def test_api_locked_before_launch(self):
+        self.assertEqual(self.sim().status_code, 403)
+        self.assertEqual(self.client.post("/api/ask", json={"question": "hi"}).status_code, 403)
+
+    def test_wrong_password_is_rejected(self):
+        res = self.client.post("/api/unlock", json={"password": "nope"})
+        self.assertEqual(res.status_code, 401)
+        self.assertNotIn("Set-Cookie", res.headers)
+
+    def test_right_password_sets_http_only_cookie_and_unlocks_api(self):
+        res = self.client.post("/api/unlock", json={"password": "team pass"})
+        self.assertEqual(res.status_code, 200)
+        cookie = res.headers["Set-Cookie"]
+        self.assertIn("emobot_team=", cookie)
+        self.assertIn("HttpOnly", cookie)
+        self.assertIn("Secure", cookie)
+        self.assertIn("SameSite=Lax", cookie)
+        self.assertEqual(self.sim().status_code, 200)
+
+    def test_forged_cookie_does_not_unlock(self):
+        self.client.set_cookie("emobot_team", "9999999999999.deadbeef")
+        self.assertEqual(self.sim().status_code, 403)
+
+    def test_failed_attempts_are_rate_limited(self):
+        codes = [self.client.post("/api/unlock", json={"password": "x"}).status_code for _ in range(app_module.RATE_LIMITS["/api/unlock"] + 1)]
+        self.assertEqual(codes[-1], 429)
+
+    def test_everything_opens_at_launch(self):
+        with patch.object(gate, "now_ms", return_value=gate.LAUNCH_AT_MS):
+            self.assertEqual(self.sim().status_code, 200)
+            self.assertTrue(self.client.get("/api/launch-status").get_json()["launched"])
+
+    def test_gate_off_when_not_enabled(self):
+        with patch.dict("os.environ", {"LAUNCH_GATE": ""}):
+            self.assertEqual(self.sim().status_code, 200)

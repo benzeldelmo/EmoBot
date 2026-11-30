@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" as="image" href="/brand/lock/team-guarding.webp" fetchpriority="high" />
+    <title>EmoBots · Launching soon</title>
+  </head>
+  <body>
+    <main class="lock" id="lock">
+      <p class="lock-brand"><span class="wm-emo">Emo</span><span class="wm-bot">Bots</span></p>
+
+      <figure class="lock-art" id="art">
+        <button type="button" class="lock-art-btn" id="art-btn" aria-label="Poke the EmoBots">
+          <img class="lock-img is-front" id="img-a" src="/brand/lock/team-guarding.webp" width="1152" height="768" alt="" />
+          <img class="lock-img" id="img-b" src="/brand/lock/team-guarding.webp" width="1152" height="768" alt="" />
+        </button>
+        <figcaption class="lock-say" id="say" role="status" aria-live="polite">The EmoBots are on guard.</figcaption>
+      </figure>
+
+      <h1 class="lock-in" style="--i:1">Not so fast!</h1>
+      <p class="lock-desc lock-in" style="--i:2">The EmoBots are on guard. We're getting things ready for you!</p>
+      <p class="lock-when lock-in" style="--i:3"><time datetime="2026-12-02T07:30:00+08:00">December 2, 2026 · Wednesday · 7:30 AM (PHT)</time></p>
+
+      <div class="countdown lock-in" style="--i:4" id="countdown" role="timer" aria-label="Time until launch">
+        <div class="cd-unit"><span class="cd-num" data-unit="days">00</span><span class="cd-label">Days</span></div>
+        <span class="cd-sep" aria-hidden="true">:</span>
+        <div class="cd-unit"><span class="cd-num" data-unit="hours">00</span><span class="cd-label">Hours</span></div>
+        <span class="cd-sep" aria-hidden="true">:</span>
+        <div class="cd-unit"><span class="cd-num" data-unit="minutes">00</span><span class="cd-label">Minutes</span></div>
+        <span class="cd-sep" aria-hidden="true">:</span>
+        <div class="cd-unit"><span class="cd-num" data-unit="seconds">00</span><span class="cd-label">Seconds</span></div>
+      </div>
+
+      <form class="team lock-in" style="--i:5" id="team" novalidate>
+        <label for="pw" class="team-label">Part of the team?</label>
+        <div class="team-row" id="team-row">
+          <div class="team-field">
+            <input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Enter team password" maxlength="200" required aria-describedby="say" />
+            <button type="button" class="team-eye" id="eye" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="eye-open" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle class="eye-open" cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path class="eye-shut" d="M3 3l18 18M10.6 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.3 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+            </button>
+          </div>
+          <button type="submit" class="team-go" id="go"><span class="go-text">Unlock access</span><span class="spinner" aria-hidden="true"></span></button>
+        </div>
+      </form>
+
+      <p class="lock-foot lock-in" style="--i:6">See you soon!</p>
+    </main>
+    <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+    <script type="module" src="/src/lock/main.js"></script>
+  </body>
+</html>

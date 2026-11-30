@@ -22,13 +22,14 @@ def load_env_file(path=Path(__file__).with_name(".env")):
 
 load_env_file()
 import assistant  # noqa: E402  (reads GEMINI_MODEL after .env is loaded)
+import gate  # noqa: E402
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024  # bodies are tiny; anything bigger is rejected with 413
 CORS(app)
 
 # Requests per IP per 60 s. One Run sends 4 /api/simulate calls (one per algorithm).
-RATE_LIMITS = {"/api/simulate": 60, "/api/ask": 10}
+RATE_LIMITS = {"/api/simulate": 60, "/api/ask": 10, "/api/unlock": 5}
 WINDOW = 60
 _hits = defaultdict(deque)
 _hits_lock = threading.Lock()
@@ -58,8 +59,41 @@ def client_ip():
 @app.before_request
 def check_rate_limit():
     if request.path in RATE_LIMITS and request.method == "POST" and rate_limited(request.path, client_ip()):
-        msg = "Too many questions. Wait a minute, then ask again." if request.path == "/api/ask" else "Too many runs. Wait a minute, then try again."
+        msg = {
+            "/api/ask": "Too many questions. Wait a minute, then ask again.",
+            "/api/unlock": "Too many tries. Wait a minute, then try again.",
+        }.get(request.path, "Too many runs. Wait a minute, then try again.")
         return jsonify({"error": msg, "code": "rate_limited"}), 429
+
+
+# Before launch, only team members (valid signed cookie) may use the app's API. The Vercel middleware
+# enforces the same rule for pages; this repeats it here so the API can't be called around it.
+GATED = {"/api/simulate", "/api/ask"}
+
+
+@app.before_request
+def check_launch_gate():
+    if request.path in GATED and gate.gate_enabled() and not gate.launched(gate.now_ms()) \
+            and not gate.valid_token(request.cookies.get(gate.COOKIE, ""), gate.now_ms()):
+        return jsonify({"error": "EmoBots isn't open yet.", "code": "locked"}), 403
+
+
+@app.get("/api/launch-status")
+def launch_status():
+    now = gate.now_ms()
+    return jsonify({"launched": gate.launched(now), "launchAt": gate.LAUNCH_AT_MS, "now": now})
+
+
+@app.post("/api/unlock")
+def unlock():
+    payload = request.get_json(silent=True)
+    password = payload.get("password", "") if isinstance(payload, dict) else ""
+    if not isinstance(password, str) or len(password) > 200 or not gate.password_ok(password):
+        return jsonify({"error": "Nice try! That's not the team password.", "code": "wrong_password"}), 401
+    res = jsonify({"ok": True})
+    res.set_cookie(gate.COOKIE, gate.sign_token(gate.now_ms()), max_age=gate.SESSION_MS // 1000,
+                   httponly=True, secure=True, samesite="Lax", path="/")
+    return res
 
 
 @app.errorhandler(413)
